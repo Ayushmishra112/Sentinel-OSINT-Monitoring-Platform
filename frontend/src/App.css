@@ -1,0 +1,184 @@
+/* Sentinel — cool, premium defense-tech base styles.
+   Graphite / slate / steel blue. No warm tones. */
+
+.App {
+    min-height: 100vh;
+    background: #0a0d11;
+    color: #dde3ea;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow: hidden;
+    position: relative;
+}
+
+/* Cool vignette */
+.App::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(
+        ellipse 92% 80% at 50% 55%,
+        transparent 38%,
+        rgba(0, 0, 0, 0.45) 90%,
+        rgba(0, 0, 0, 0.7) 100%
+    );
+    z-index: 60;
+}
+
+/* Atmospheric ambient glow — ice-blue, drifting */
+@keyframes atmospheric-drift {
+    0%, 100% { opacity: 0.85; transform: translate(-50%, -50%) scale(1); }
+    50% { opacity: 1; transform: translate(-49%, -51%) scale(1.04); }
+}
+.atmospheric-glow {
+    position: absolute;
+    left: 50%;
+    top: 55%;
+    width: 1400px;
+    height: 1000px;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    background:
+        radial-gradient(ellipse 50% 40% at 50% 50%, rgba(140, 175, 210, 0.13) 0%, transparent 60%),
+        radial-gradient(ellipse 30% 25% at 50% 50%, rgba(120, 150, 185, 0.06) 0%, transparent 60%);
+    filter: blur(20px);
+    animation: atmospheric-drift 16s ease-in-out infinite;
+    z-index: 0;
+}
+
+/* Starfield — cool white dots */
+.starfield {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.5;
+    background-image:
+        radial-gradient(1px 1px at 12% 18%, rgba(221, 227, 234, 0.7), transparent),
+        radial-gradient(1px 1px at 78% 8%, rgba(221, 227, 234, 0.5), transparent),
+        radial-gradient(1px 1px at 43% 33%, rgba(221, 227, 234, 0.6), transparent),
+        radial-gradient(1px 1px at 88% 42%, rgba(221, 227, 234, 0.45), transparent),
+        radial-gradient(1px 1px at 23% 72%, rgba(221, 227, 234, 0.6), transparent),
+        radial-gradient(1px 1px at 67% 88%, rgba(221, 227, 234, 0.4), transparent),
+        radial-gradient(1px 1px at 5% 92%, rgba(221, 227, 234, 0.5), transparent),
+        radial-gradient(1px 1px at 95% 76%, rgba(221, 227, 234, 0.55), transparent),
+        radial-gradient(1.4px 1.4px at 55% 14%, rgba(221, 227, 234, 0.75), transparent),
+        radial-gradient(0.6px 0.6px at 32% 56%, rgba(221, 227, 234, 0.5), transparent),
+        radial-gradient(1px 1px at 80% 60%, rgba(221, 227, 234, 0.45), transparent),
+        radial-gradient(1px 1px at 18% 40%, rgba(221, 227, 234, 0.45), transparent);
+    background-size: 100% 100%;
+}
+
+/* Glassy embedded panel surface */
+.panel-surface {
+    background:
+        linear-gradient(180deg, rgba(16, 20, 26, 0.82) 0%, rgba(10, 13, 17, 0.92) 100%);
+    backdrop-filter: blur(24px) saturate(115%);
+    -webkit-backdrop-filter: blur(24px) saturate(115%);
+    box-shadow:
+        inset 0 1px 0 rgba(221, 227, 234, 0.04),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.4);
+}
+
+.card-surface {
+    background:
+        linear-gradient(180deg, rgba(24, 30, 38, 0.55) 0%, rgba(16, 20, 26, 0.75) 100%);
+    box-shadow: inset 0 1px 0 rgba(221, 227, 234, 0.045);
+}
+
+/* Globe rim halo — cool ice blue, gently breathing */
+.globe-aura {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 920px;
+    height: 920px;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    background:
+        radial-gradient(circle at 50% 50%, rgba(140, 175, 210, 0.12) 0%, rgba(140, 175, 210, 0.04) 28%, transparent 55%),
+        radial-gradient(circle at 50% 50%, rgba(95, 130, 170, 0.06) 0%, transparent 40%);
+    filter: blur(2px);
+    z-index: 0;
+}
+
+@keyframes aura-breathe {
+    0%, 100% { opacity: 0.92; transform: translate(-50%, -50%) scale(1); }
+    50% { opacity: 1; transform: translate(-50%, -50%) scale(1.015); }
+}
+.globe-aura { animation: aura-breathe 9s ease-in-out infinite; }
+
+/* Scrollbars */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(221, 227, 234, 0.08); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(221, 227, 234, 0.18); }
+
+::selection {
+    background: rgba(154, 180, 206, 0.32);
+    color: #f4f7fa;
+}
+
+.tabular-nums { font-feature-settings: 'tnum' 1, 'cv02' 1, 'cv03' 1; }
+
+.scene-container canvas { outline: none; }
+
+/* Recharts — cool tooltip */
+.recharts-default-tooltip {
+    background: rgba(16, 20, 26, 0.94) !important;
+    border: 1px solid rgba(221, 227, 234, 0.10) !important;
+    border-radius: 2px !important;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6) !important;
+    backdrop-filter: blur(12px);
+}
+.recharts-tooltip-label {
+    color: rgba(221, 227, 234, 0.55) !important;
+    font-size: 10px !important;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+.recharts-tooltip-item { color: #dde3ea !important; font-size: 12px !important; }
+.recharts-legend-item-text { color: #8a93a0 !important; font-size: 11px !important; }
+.recharts-cartesian-axis-tick-value {
+    fill: rgba(221, 227, 234, 0.4) !important;
+    font-size: 10px !important;
+}
+
+@keyframes data-pulse {
+    0%, 100% { opacity: 0.85; }
+    50% { opacity: 1; }
+}
+.data-pulse { animation: data-pulse 4s ease-in-out infinite; }
+
+.scene-tooltip { pointer-events: none; }
+
+
+/* ── Signal Network — atomic void atmosphere ─────────────────────────── */
+.signal-void {
+    background-color: #060810;
+    background-image:
+        radial-gradient(circle at 50% 50%, #0c1018 0%, #050709 80%);
+}
+
+/* Drifting fog layers — very slow, sub-perceptual movement */
+@keyframes signal-fog-drift-a {
+    0%   { transform: translate(0, 0); }
+    50%  { transform: translate(2.5%, -1.8%); }
+    100% { transform: translate(0, 0); }
+}
+@keyframes signal-fog-drift-b {
+    0%   { transform: translate(0, 0); }
+    50%  { transform: translate(-2.2%, 2.0%); }
+    100% { transform: translate(0, 0); }
+}
+.signal-fog-a { animation: signal-fog-drift-a 28s ease-in-out infinite; }
+.signal-fog-b { animation: signal-fog-drift-b 32s ease-in-out infinite; }
+
+/* Subtle SVG-noise grain overlay (4% opacity) */
+.signal-grain {
+    opacity: 0.045;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.55 0 0 0 0 0.62 0 0 0 0 0.72 0 0 0 0.9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 180px 180px;
+}
