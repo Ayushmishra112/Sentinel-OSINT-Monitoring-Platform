@@ -166,3 +166,22 @@ def test_each_point_names_the_region_furthest_above_its_own_usual():
     store.save_counts("gdelt_news", [("red-sea", now - timedelta(hours=i), 90.0 if i == 2 else 10.0 + i % 3) for i in range(1, 24 * 10)])
     series = client({"DATA_MODE": "live"}, store).get("/api/temporal").json()["ranges"]["24h"]["series"]
     assert series[-2]["region"] == "Red Sea"
+
+
+def test_a_spike_can_be_traced_to_the_articles_from_that_time():
+    store = make_store()
+    at = datetime(2026, 12, 25, 10, 0, tzinfo=timezone.utc)
+    story = lambda i, when, region="red-sea": dict(external_id=f"s{i}", region=region, kind="news", title=f"story {i}", url=f"https://a.example/{i}", occurred_at=when, value=None, meta={"outlet": "a.example"})
+    store.save_items("gdelt_news", [story(1, at + timedelta(minutes=5)), story(2, at + timedelta(hours=1, minutes=5)), story(3, at + timedelta(minutes=9), "ukraine")])
+    api = client({"DATA_MODE": "live"}, store)
+    found = api.get("/api/articles", params={"region": "Red Sea", "start": at.isoformat(), "hours": 1}).json()["articles"]
+    assert [a["title"] for a in found] == ["story 1"]
+    assert found[0]["url"] == "https://a.example/1" and found[0]["outlet"] == "a.example"
+    assert api.get("/api/articles", params={"region": "Atlantis", "start": at.isoformat()}).status_code == 404
+    assert api.get("/api/articles", params={"region": "Red Sea", "start": at.isoformat(), "hours": 500}).status_code == 422
+
+
+def test_time_points_say_when_they_start():
+    ranges = client({"DATA_MODE": "live"}, seeded()).get("/api/temporal").json()["ranges"]
+    assert ranges["24h"]["stepHours"] == 1 and ranges["7d"]["stepHours"] == 24
+    assert datetime.fromisoformat(ranges["24h"]["series"][0]["at"]).minute == 0

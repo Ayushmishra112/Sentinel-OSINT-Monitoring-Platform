@@ -1,6 +1,6 @@
 import React from 'react';
-import { motion } from 'framer-motion';
 import { useDashboard } from '../lib/data/dashboard';
+import { webUrl } from '../lib/format';
 
 const tierStyle = (tier) => {
   switch (tier) {
@@ -23,22 +23,23 @@ export default function AlertTicker() {
       <div className="absolute right-0 top-0 bottom-0 w-8 lg:w-32 z-10 pointer-events-none" style={{
         background: 'linear-gradient(270deg, rgba(16,20,26,0.96) 0%, rgba(16,20,26,0) 100%)',
       }} />
-      <motion.div
-        className="flex gap-10 py-2 whitespace-nowrap"
-        animate={{ x: ['0%', '-50%'] }}
-        transition={{ duration: 90, ease: 'linear', repeat: Infinity }}
-      >
+      {/* the list is there twice, so moving by half its width loops without a jump */}
+      <div className="flex gap-10 pr-10 py-2 whitespace-nowrap w-max ticker-row" style={{ animationDuration: `${alerts.length * 30}s` }}>
         {stream.map((a, i) => {
           const s = tierStyle(a.tier);
           return (
             <div key={`${a.id}-${i}`} className="flex items-center gap-2.5 text-[11.5px]">
               <span className="w-1 h-1 rounded-full" style={{ background: s.dot }} />
               <span className="text-[#5e6773] tracking-[0.06em] uppercase">{s.label}</span>
-              <span className="text-[#b8c2cf]">{a.text}</span>
+              {webUrl(a.url) ? (
+                <a href={a.url} target="_blank" rel="noreferrer noopener" className="text-[#b8c2cf] underline decoration-[rgba(154,180,206,0.4)] underline-offset-2">{a.text}</a>
+              ) : (
+                <span className="text-[#b8c2cf]">{a.text}</span>
+              )}
             </div>
           );
         })}
-      </motion.div>
+      </div>
     </div>
   );
 }

@@ -80,7 +80,7 @@ class Store:
     def save_items(self, source, items):
         self._upsert(items_table, [dict(i, source=source, url=_web_address(i.get("url")), occurred_at=_naive(i["occurred_at"])) for i in items])
 
-    def items(self, region=None, source=None, since=None, limit=None, without_kind=None):
+    def items(self, region=None, source=None, since=None, limit=None, without_kind=None, before=None):
         t = items_table
         query = select(t).order_by(t.c.occurred_at.desc(), t.c.external_id)
         if region:
@@ -91,6 +91,8 @@ class Store:
             query = query.where(t.c.kind != without_kind)
         if since:
             query = query.where(t.c.occurred_at >= _naive(since))
+        if before:
+            query = query.where(t.c.occurred_at < _naive(before))
         if limit:
             query = query.limit(limit)
         return [dict(r, occurred_at=_aware(r["occurred_at"])) for r in self._rows(query)]

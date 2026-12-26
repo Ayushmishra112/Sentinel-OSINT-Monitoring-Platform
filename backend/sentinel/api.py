@@ -3,12 +3,12 @@ import time
 from collections import defaultdict, deque
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, FastAPI, HTTPException, Request
+from fastapi import APIRouter, FastAPI, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from starlette.middleware.cors import CORSMiddleware
 
 from . import dataset, summaries
-from .regions import region_by_id
+from .regions import REGIONS, region_by_id
 from .status import sources
 
 NETWORK_CACHE_SECONDS = 300
@@ -65,6 +65,15 @@ def create_app(settings, store, llm=None) -> FastAPI:
     def link(a: str, b: str):
         source, target = sorted((a, b))
         return {"articles": graph().get("evidence", {}).get(f"{source}|{target}", [])}
+
+    @api.get("/articles")
+    def articles(region: str, start: datetime, hours: int = Query(1, ge=1, le=24)):
+        found = next((r for r in REGIONS if region in (r.id, r.name)), None)
+        if not found:
+            raise HTTPException(404, "unknown region")
+        if start.tzinfo is None:
+            start = start.replace(tzinfo=timezone.utc)
+        return {"articles": dataset.articles(store, found, start, hours)}
 
     @api.get("/status")
     def status():

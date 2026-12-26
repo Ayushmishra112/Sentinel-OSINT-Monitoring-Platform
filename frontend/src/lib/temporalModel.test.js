@@ -96,3 +96,12 @@ it('takes the raised region from the data when the data names it', () => {
   };
   expect(analyse(range).spikes.map((s) => s.region)).toEqual(['Red Sea']);
 });
+
+it('says when each spike starts, so its articles can be looked up', () => {
+  const range = {
+    label: '24 hours', spikeAt: 3,
+    series: Array.from({ length: 6 }, (_, i) => ({ label: `${i}`, at: `2026-12-25T0${i}:00:00+00:00`, score: i === 3 ? 100 : 10, baseline: 10, spread: 5, region: 'Red Sea' })),
+    regions: [], sources: [], sourceNames: {},
+  };
+  expect(analyse(range).spikes.map((s) => s.start)).toEqual(['2026-12-25T03:00:00+00:00']);
+});

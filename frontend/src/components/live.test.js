@@ -74,3 +74,11 @@ test('the sources page lists every source with its credit and what it still need
   expect(view.host.querySelector('a[href="https://firms.example"]')).not.toBeNull();
   view.done();
 });
+
+test('a real alert links to where it came from', () => {
+  const alerts = [{ id: 'q', tier: 'ELEVATED', text: 'M 6.1 earthquake', url: 'https://quake.example' }, { id: 'x', tier: 'ELEVATED', text: 'No link', url: 'javascript:alert(1)' }];
+  const view = render(<AlertTicker />, { ...empty, alerts });
+  expect(view.host.querySelector('a[href="https://quake.example"]')).not.toBeNull();
+  expect(view.host.querySelector('a[href^="javascript"]')).toBeNull();
+  view.done();
+});

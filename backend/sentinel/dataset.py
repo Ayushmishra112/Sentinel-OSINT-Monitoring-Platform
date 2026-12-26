@@ -138,7 +138,7 @@ def temporal(store, settings, now):
         series_points = []
         for when in points:
             usual, spread = scoring.baseline(total, when)
-            series_points.append({"label": stamp(when), "score": total.get(when, 0), "baseline": usual, "spread": spread, "confidence": None, "region": raised(when)})
+            series_points.append({"at": when.isoformat(), "label": stamp(when), "score": total.get(when, 0), "baseline": usual, "spread": spread, "confidence": None, "region": raised(when)})
 
         found = {}
         for family, (_, name) in FAMILIES.items():
@@ -150,7 +150,7 @@ def temporal(store, settings, now):
                 found[kind] = (name, row)
 
         return {
-            "label": label, "spikeAt": scoring.SPIKE_AT, "unit": "articles", "series": series_points,
+            "label": label, "spikeAt": scoring.SPIKE_AT, "unit": "articles", "stepHours": int(step / HOUR), "series": series_points,
             "regions": [{"name": r.name, "values": [_rank(by_region[r.id].get("news", {}), when, DAY) for when in points]} for r in REGIONS],
             "sources": [dict({"label": stamp(when)}, **{key: row[i] for key, (_, row) in found.items()}) for i, when in enumerate(points)],
             "sourceNames": {key: name for key, (name, _) in found.items()},
@@ -161,6 +161,12 @@ def temporal(store, settings, now):
         "7d": build("7 days", 7, DAY, "day", lambda t: f"{t:%d %b}"),
         "30d": build("30 days", 30, DAY, "day", lambda t: f"{t:%d %b}"),
     }}
+
+
+def articles(store, region, start, hours):
+    """The headlines kept from one stretch of time, to check what was behind a spike."""
+    found = store.items(region=region.id, source="gdelt_news", since=start, before=start + timedelta(hours=hours), limit=10)
+    return [{"title": i["title"], "url": i["url"], "outlet": (i["meta"] or {}).get("outlet")} for i in found]
 
 
 def graph(store, settings, now):

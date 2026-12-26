@@ -13,6 +13,7 @@ import {
   ReferenceDot,
 } from 'recharts';
 import DataGate from './DataGate';
+import SpikeArticles from './SpikeArticles';
 import { API_URL } from '../lib/data/load';
 import { useResource } from '../lib/data/useResource';
 import { analyse } from '../lib/temporalModel';
@@ -202,9 +203,10 @@ function TemporalView({ ranges }) {
           <ul className="lg:hidden" data-testid="spike-list">
             {spikes.map((s, i) => (
               <li key={s.at} className="border-b border-[rgba(221,227,234,0.08)] py-2.5 tabular-nums">
-                <div className="text-[13.5px] text-[#dde3ea]"><span style={{ color: CORAL }}>{i + 1}</span> · {s.at} · score {Math.round(s.score)}</div>
+                <div className="text-[13.5px] text-[#dde3ea]"><span style={{ color: CORAL }}>{i + 1}</span> · {s.at} · {live && !region ? `${Math.round(s.score)} articles` : `score ${Math.round(s.score)}`}</div>
                 <div className="text-[12.5px] text-[#a9b2be] mt-0.5">{s.region || 'No single region'}{s.source ? ` · ${s.source}, ${direction(s.sourceRise)}` : ''}</div>
                 <div className="text-[12px] text-[#848e9b] mt-0.5">{s.swing} times the usual swing{rated ? ` · ${s.confidence}% corroboration` : ''}</div>
+                {live && s.region && <SpikeArticles region={s.region} start={s.start} hours={range.stepHours} />}
               </li>
             ))}
           </ul>
@@ -224,7 +226,10 @@ function TemporalView({ ranges }) {
                     <td className="py-2 pr-4">{s.at}</td>
                     <td className="py-2 pr-4">{Math.round(s.score)}</td>
                     <td className="py-2 pr-4">{s.swing}</td>
-                    <td className="py-2 pr-4">{s.region || 'No single region'}</td>
+                    <td className="py-2 pr-4 whitespace-normal">
+                      {s.region || 'No single region'}
+                      {live && s.region && <SpikeArticles region={s.region} start={s.start} hours={range.stepHours} />}
+                    </td>
                     <td className="py-2 pr-4">{s.source ? `${s.source}, ${direction(s.sourceRise)}` : '—'}</td>
                     {rated && <td className="py-2">{s.confidence}%</td>}
                   </tr>

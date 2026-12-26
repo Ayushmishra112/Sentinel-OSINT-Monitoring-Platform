@@ -30,6 +30,7 @@ export function analyse(range, regionName) {
     baseline: region ? usual : p.baseline,
     spread: region ? null : p.spread,
     raised: p.region,
+    start: p.at,
     confidence: p.confidence,
   }));
 
@@ -61,6 +62,7 @@ export function analyse(range, regionName) {
       return {
         index: i,
         at: series[i].label,
+        start: series[i].start,
         score: series[i].score,
         swing: oneDecimal(above(i)),
         confidence: series[i].confidence,

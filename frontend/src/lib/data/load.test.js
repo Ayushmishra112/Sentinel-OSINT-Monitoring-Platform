@@ -1,4 +1,4 @@
-import { apiUrlFrom, loadResource, loadLinkArticles } from './load';
+import { apiUrlFrom, loadResource, loadLinkArticles, loadArticles } from './load';
 
 const reply = (body, ok = true) => ({ ok, status: ok ? 200 : 500, json: async () => body });
 beforeEach(() => { global.fetch = jest.fn(); });
@@ -36,4 +36,10 @@ test('the articles behind a link are asked for by both ids', async () => {
   fetch.mockResolvedValueOnce(reply({ articles: ['https://a.example'] }));
   await expect(loadLinkArticles('a b', 'c', 'http://api')).resolves.toEqual(['https://a.example']);
   expect(fetch.mock.calls[0][0]).toBe('http://api/api/network/link?a=a+b&b=c');
+});
+
+test('the articles from one stretch of time are asked for by region and start', async () => {
+  fetch.mockResolvedValueOnce(reply({ articles: [{ title: 't', url: 'https://a.example' }] }));
+  await expect(loadArticles('Red Sea', '2026-12-25T03:00:00+00:00', 24, 'http://api')).resolves.toHaveLength(1);
+  expect(fetch.mock.calls[0][0]).toBe('http://api/api/articles?region=Red+Sea&start=2026-12-25T03%3A00%3A00%2B00%3A00&hours=24');
 });
