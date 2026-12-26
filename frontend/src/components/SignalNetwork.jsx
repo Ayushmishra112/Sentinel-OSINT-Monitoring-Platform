@@ -8,7 +8,7 @@ import {
 } from '../data/networkGraphDense';
 import { SignalAtmosphere, SignalVignette } from './SignalAtmosphere';
 import { SignalInspector } from './SignalInspector';
-import { createNodePool, isLit } from '../lib/network3d';
+import { createGraphBatch, createPickTargets, isLit } from '../lib/network3d';
 
 const DOMAIN_MAP = DOMAINS.reduce((acc, d) => {
   acc[d.id] = d;
@@ -17,7 +17,14 @@ const DOMAIN_MAP = DOMAINS.reduce((acc, d) => {
 
 // Module-level so the graph's accessor props keep the same identity between renders.
 const noLabel = () => '';
-const particleColor = () => '#9ab4ce';
+const noLibraryLinks = () => false;
+
+// True when both ends of a link are in the set of node ids.
+const linksWithin = (ids) => (l) => {
+  const s = typeof l.source === 'object' ? l.source.id : l.source;
+  const t = typeof l.target === 'object' ? l.target.id : l.target;
+  return ids.has(s) && ids.has(t);
+};
 
 export default function SignalNetwork() {
   const fg2dRef = useRef();
@@ -269,30 +276,28 @@ export default function SignalNetwork() {
     ctx.fill();
   }, []);
 
-  // ── 3D Node Three Object ────────────────────────────────────────────────
-  // Meshes are created once per node. The callback must not depend on hover or
-  // selection: a new identity makes the library rebuild all 1,500 of them.
-  const nodePool = useMemo(() => createNodePool(), []);
-  const highlightRef = useRef({ connected: null, focusDomain: undefined });
-  highlightRef.current = { connected, focusDomain };
-
-  const node3dObject = useCallback((node) => {
-    const { connected, focusDomain } = highlightRef.current;
-    return nodePool.create(node, isLit(node, connected, focusDomain));
-  }, [nodePool]);
+  // ── 3D rendering ────────────────────────────────────────────────────────
+  // The library simulates and picks; the batch below does the drawing.
+  const pickTarget = useMemo(() => createPickTargets(), []);
+  const batchRef = useRef(null);
 
   useEffect(() => {
-    data.nodes.forEach((n) => {
-      if (n.__threeObj) nodePool.restyle(n.__threeObj, n, isLit(n, connected, focusDomain));
+    if (mode !== '3d' || !fg3dRef.current) return undefined;
+    const batch = createGraphBatch(data);
+    batchRef.current = batch;
+    fg3dRef.current.scene().add(batch.group);
+    let frame = requestAnimationFrame(function animate() {
+      batch.tickParticles();
+      frame = requestAnimationFrame(animate);
     });
-  }, [data, nodePool, connected, focusDomain]);
+    return () => {
+      cancelAnimationFrame(frame);
+      batch.dispose();
+      batchRef.current = null;
+    };
+  }, [mode, data]);
 
-  const linkParticles = useCallback((l) => {
-    if (!selected || !connected) return 0;
-    const s = typeof l.source === 'object' ? l.source.id : l.source;
-    const t = typeof l.target === 'object' ? l.target.id : l.target;
-    return connected.has(s) && connected.has(t) ? 1 : 0;
-  }, [selected, connected]);
+  const handle3dEngineTick = useCallback(() => batchRef.current?.updatePositions(), []);
 
   const handleNodeClick = useCallback((n) => setSelected((cur) => (cur === n.id ? null : n.id)), []);
   const handleNodeHover = useCallback((n) => setHovered(n ? n.id : null), []);
@@ -315,6 +320,14 @@ export default function SignalNetwork() {
     }
     return l.intra ? 'rgba(220,228,238,0.13)' : 'rgba(220,228,238,0.05)';
   }, [connected, focusDomain]);
+
+  useEffect(() => {
+    batchRef.current?.setStyle({
+      lit: (n) => isLit(n, connected, focusDomain),
+      linkColor,
+      hasParticle: selected && connected ? linksWithin(connected) : () => false,
+    });
+  }, [mode, data, connected, focusDomain, linkColor, selected]);
 
   const handleEngineStop = useCallback(() => {
     setStabilized(true);
@@ -451,16 +464,9 @@ export default function SignalNetwork() {
             backgroundColor="rgba(0,0,0,0)"
             showNavInfo={false}
             nodeLabel={noLabel}
-            nodeRelSize={4}
-            nodeOpacity={1}
-            nodeThreeObject={node3dObject}
-            linkColor={linkColor}
-            linkOpacity={0.7}
-            linkWidth={0.25}
-            linkDirectionalParticles={linkParticles}
-            linkDirectionalParticleSpeed={0.004}
-            linkDirectionalParticleColor={particleColor}
-            linkDirectionalParticleWidth={1.0}
+            nodeThreeObject={pickTarget}
+            linkVisibility={noLibraryLinks}
+            onEngineTick={handle3dEngineTick}
             onNodeClick={handleNodeClick}
             onNodeHover={handleNodeHover}
             enableNodeDrag={false}
