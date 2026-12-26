@@ -90,12 +90,23 @@ export default function SignalNetwork() {
     setPanelOpen(false);
     if (stay !== true) setRequest({ type: 'all' });
   }, []);
+  // a choice made in 3D carries over to the map's breadcrumb
+  const select3d = useCallback((id) => {
+    setSelected(id);
+    if (id) setDomain(LABELS.get(id).domain);
+  }, []);
   const back = () => {
     if (selected && domain) openDomain(domain);
     else if (domain) home();
   };
 
   const showPanel = !narrow || panelOpen || selected;
+  const showMap = () => {
+    if (selected) setRequest({ type: 'star', id: selected });
+    else if (domain) setRequest({ type: 'galaxy', id: domain });
+    else setRequest({ type: 'all' });
+    setMode('2d');
+  };
 
   // keep the chosen cluster's chip in view when the row has to scroll
   useEffect(() => {
@@ -134,7 +145,7 @@ export default function SignalNetwork() {
         <div className="flex items-center gap-2">
           <Search onPick={openStar} />
           <div className="flex shrink-0 border border-[rgba(221,227,234,0.10)] uppercase tracking-[0.06em]">
-            <button type="button" data-testid="signal-mode-2d" onClick={() => setMode('2d')} className={toggle(mode === '2d')}>Map · 2D</button>
+            <button type="button" data-testid="signal-mode-2d" onClick={showMap} className={toggle(mode === '2d')}>Map · 2D</button>
             <button type="button" data-testid="signal-mode-3d" onClick={() => setMode('3d')} className={toggle(mode === '3d')}>Explorer · 3D</button>
           </div>
         </div>
@@ -142,7 +153,7 @@ export default function SignalNetwork() {
 
       {mode === '3d' ? (
         <div className="flex-1 min-h-0">
-          <Explorer3D selected={selected} onSelect={setSelected} narrow={narrow} />
+          <Explorer3D selected={selected} onSelect={select3d} narrow={narrow} />
         </div>
       ) : (
         <>

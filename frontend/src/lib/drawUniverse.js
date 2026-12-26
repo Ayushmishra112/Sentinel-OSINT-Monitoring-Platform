@@ -64,7 +64,7 @@ function cloud(color) {
 }
 
 // `small` is for narrow screens: short cluster names that may be dropped if they collide.
-export function drawUniverse(ctx, { universe, camera, width, height, selected, near, hovered, domain, labels, small }) {
+export function drawUniverse(ctx, { universe, camera, width, height, selected, near, domain, labels, small }) {
   const at = (p) => toScreen(camera, p, width, height);
   const k = camera.k;
   const dimmed = (star) => (selected ? star.id !== selected && !near.has(star.id) : domain ? star.domain !== domain : false);
@@ -158,15 +158,14 @@ export function drawUniverse(ctx, { universe, camera, width, height, selected, n
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
 
-  [chosen, hovered ? universe.byId.get(hovered) : null].forEach((s, i) => {
-    if (!s) return;
-    const p = at(s);
-    ctx.strokeStyle = i === 0 ? '#ffffff' : 'rgba(255,255,255,0.6)';
+  if (chosen) {
+    const p = at(chosen);
+    ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, starRadius(s, k) + 5, 0, Math.PI * 2);
+    ctx.arc(p.x, p.y, starRadius(chosen, k) + 5, 0, Math.PI * 2);
     ctx.stroke();
-  });
+  }
 
   // Names appear as you get closer; a name that would overlap another is skipped.
   const taken = [];

@@ -26,6 +26,7 @@ const linksWithin = (ids) => (l) => {
 export default function Explorer3D({ selected, onSelect, narrow }) {
   const fg3dRef = useRef();
   const [wrapRef, size] = useSize();
+  const ready = size.width > 0; // the graph is only mounted once there is a size for it
   const [hovered, setHovered] = useState(null);
   const [stabilized, setStabilized] = useState(false);
   const [inspectorOpen, setInspectorOpen] = useState(false); // narrow screens only
@@ -75,7 +76,7 @@ export default function Explorer3D({ selected, onSelect, narrow }) {
       controls.zoomSpeed = 0.9;
       controls.rotateSpeed = 0.55;
     }
-  }, []);
+  }, [ready]);
 
   // ── 3D rendering ────────────────────────────────────────────────────────
   // The library simulates and picks; the batch below does the drawing.
@@ -96,7 +97,7 @@ export default function Explorer3D({ selected, onSelect, narrow }) {
       batch.dispose();
       batchRef.current = null;
     };
-  }, [data]);
+  }, [data, ready]);
 
   const handle3dEngineTick = useCallback(() => batchRef.current?.updatePositions(), []);
 
@@ -130,7 +131,7 @@ export default function Explorer3D({ selected, onSelect, narrow }) {
       linkColor,
       hasParticle: selected && connected ? linksWithin(connected) : () => false,
     });
-  }, [data, connected, focusDomain, linkColor, selected]);
+  }, [data, ready, connected, focusDomain, linkColor, selected]);
 
   return (
     <div className="w-full h-full flex relative min-h-0">

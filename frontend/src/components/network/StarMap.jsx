@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { drawUniverse, STAR_COLORS } from '../../lib/drawUniverse';
+import { drawUniverse, starRadius, STAR_COLORS } from '../../lib/drawUniverse';
 import { fitCamera, pickStar, toScreen, toWorld, zoomAt } from '../../lib/universe';
 import { signalName } from '../../lib/networkModel';
 import useSize from './useSize';
@@ -86,6 +86,15 @@ export default function StarMap({ universe, labels, selected, near, domain, requ
       width,
       height,
     );
+    if (s.hovered) {
+      const star = s.universe.byId.get(s.hovered);
+      const p = toScreen(view, star, s.width, s.height);
+      ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, starRadius(star, view.k) + 5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     canvas.dataset.zoom = view.k.toFixed(3);
 
     const mini = miniRef.current?.getContext('2d');
@@ -145,7 +154,7 @@ export default function StarMap({ universe, labels, selected, near, domain, requ
     if (!width || !height) return;
     if (!camera.current || !touched.current) {
       cancelAnimationFrame(flight.current); // it was aiming for the old size
-      camera.current = cameraFor(universe, request, width, height);
+      camera.current = cameraFor(universe, request, width, height, covered);
     }
     redraw();
   }, [width, height, universe, redraw]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -159,7 +168,8 @@ export default function StarMap({ universe, labels, selected, near, domain, requ
   }, [request, width, height, universe, covered, flyTo]);
 
   // what is drawn changed, so the old drawing cannot be reused
-  useEffect(() => { snapshot.current = null; redraw(); }, [selected, near, domain, hovered, width, height, redraw]);
+  useEffect(() => { snapshot.current = null; redraw(); }, [selected, near, domain, width, height, redraw]);
+  useEffect(redraw, [hovered, redraw]);
   useEffect(() => () => { cancelAnimationFrame(frame.current); cancelAnimationFrame(flight.current); clearTimeout(settle.current); frame.current = 0; }, []);
 
   const pointOf = (event) => {
@@ -225,9 +235,10 @@ export default function StarMap({ universe, labels, selected, near, domain, requ
     // From far away a tap means "go to that cluster"; close up it picks the star.
     const world = toWorld(camera.current, point, width, height);
     const galaxy = universe.galaxies.find((g) => Math.hypot(g.x - world.x, g.y - world.y) < g.radius * 1.1);
-    if (star && (camera.current.k >= 0.9 || star.hub)) onStar(star.id);
-    else if (galaxy && galaxy.id !== domain) onDomain(galaxy.id);
+    const far = camera.current.k < cameraFor(universe, { type: 'all' }, width, height).k * 1.4;
+    if (far && galaxy) onDomain(galaxy.id);
     else if (star) onStar(star.id);
+    else if (galaxy && galaxy.id !== domain) onDomain(galaxy.id);
     else onClear();
   };
 
