@@ -2,6 +2,7 @@ import React, { useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { Dialog, DialogPortal } from './ui/dialog';
+import { formatDelta } from '../lib/format';
 
 export default function RationaleModal({ open, onClose, hotspot, intel }) {
   const visible = Boolean(open && hotspot && intel);
@@ -126,7 +127,7 @@ export default function RationaleModal({ open, onClose, hotspot, intel }) {
                             <div className="text-[10px] text-[#5e6773] tracking-[0.1em] uppercase">Composite score</div>
                             <div className="mt-2 flex items-baseline gap-2 tabular-nums">
                               <span className="text-[#e8e2d5] text-[30px] font-extralight tracking-tight">{hotspot.attentionScore.toFixed(1)}</span>
-                              <span className="text-[#9ab4ce] text-[13px]">+{hotspot.delta.toFixed(1)}%</span>
+                              <span className="text-[#9ab4ce] text-[13px]">{formatDelta(hotspot.delta)}</span>
                             </div>
                             <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#7a8290]">
                               <span>Conf {Math.round(hotspot.confidence * 100)}%</span>

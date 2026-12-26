@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import MiniSparkline from './MiniSparkline';
 import { HOTSPOTS } from '../data/hotspots';
+import { formatDelta } from '../lib/format';
 import useBookmarks from '../hooks/useBookmarks';
 
 const tierDot = (t) => {
@@ -115,7 +116,7 @@ export default function RightPanel({ onSelect, selectedId }) {
                       </div>
                       <div>
                         <div className="text-[9.5px] text-[#5e6773] tracking-[0.08em] uppercase">Δ 24h</div>
-                        <div className="text-[#9ab4ce] text-[20px] font-extralight leading-none mt-1">+{h.delta.toFixed(1)}%</div>
+                        <div className="text-[#9ab4ce] text-[20px] font-extralight leading-none mt-1">{formatDelta(h.delta)}</div>
                       </div>
                       <div>
                         <div className="text-[9.5px] text-[#5e6773] tracking-[0.08em] uppercase">Conf</div>

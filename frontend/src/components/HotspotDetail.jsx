@@ -4,6 +4,7 @@ import { AreaChart, Area, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianG
 import { HOTSPOTS } from '../data/hotspots';
 import { INTEL_SUMMARIES } from '../data/intelSummaries';
 import { generateIntelSummary, cachedIntel } from '../lib/intelApi';
+import { formatDelta } from '../lib/format';
 import RationaleModal from './RationaleModal';
 import useBookmarks from '../hooks/useBookmarks';
 
@@ -160,7 +161,7 @@ export default function HotspotDetail({ hotspotId, layout, onClose }) {
               {[
                 { label: 'Attention', value: hotspot.attentionScore.toFixed(1), accent: '#eaf0f6' },
                 { label: 'Confidence', value: `${Math.round(hotspot.confidence * 100)}%`, accent: '#b8c2cf' },
-                { label: 'Δ 24h', value: `+${hotspot.delta.toFixed(1)}%`, accent: '#9ab4ce' },
+                { label: 'Δ 24h', value: formatDelta(hotspot.delta), accent: '#9ab4ce' },
               ].map((s, idx) => (
                 <div key={s.label} className={
                   'px-5 py-5 ' + (idx > 0 ? 'border-l border-[rgba(221,227,234,0.05)]' : '')
