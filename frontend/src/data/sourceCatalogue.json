@@ -2,10 +2,10 @@
   { "id": "gdelt_news", "label": "GDELT news", "credit": "The GDELT Project", "url": "https://www.gdeltproject.org/", "licence": "Free to use with credit to GDELT; articles belong to their publishers", "needs": [] },
   { "id": "gdelt_gkg", "label": "GDELT knowledge graph", "credit": "The GDELT Project", "url": "https://www.gdeltproject.org/", "licence": "Free to use with credit to GDELT", "needs": [] },
   { "id": "usgs", "label": "USGS earthquakes", "credit": "U.S. Geological Survey", "url": "https://earthquake.usgs.gov/", "licence": "US government work", "needs": [] },
-  { "id": "gdacs", "label": "GDACS disaster alerts", "credit": "GDACS (UN and European Commission)", "url": "https://www.gdacs.org/", "licence": "Free data; check the terms of use", "needs": [] },
+  { "id": "gdacs", "label": "GDACS disaster alerts", "credit": "Global Disaster Alert and Coordination System, GDACS", "url": "https://www.gdacs.org/", "licence": "Free data; check the terms of use", "needs": [] },
   { "id": "firms", "label": "NASA FIRMS heat detections", "credit": "NASA FIRMS", "url": "https://firms.modaps.eosdis.nasa.gov/", "licence": "NASA open data; credit NASA FIRMS", "needs": ["FIRMS_MAP_KEY"] },
   { "id": "radar", "label": "Cloudflare Radar outages", "credit": "Cloudflare Radar", "url": "https://radar.cloudflare.com/", "licence": "CC BY-NC 4.0: non-commercial use", "needs": ["CLOUDFLARE_API_TOKEN"] },
   { "id": "reliefweb", "label": "ReliefWeb reports", "credit": "ReliefWeb (UN OCHA)", "url": "https://reliefweb.int/", "licence": "Reports belong to their sources; follow ReliefWeb's terms", "needs": ["RELIEFWEB_APPNAME"] },
   { "id": "acled", "label": "ACLED conflict events", "credit": "ACLED", "url": "https://acleddata.com/", "licence": "Licensed; commercial use needs a paid licence", "needs": ["ACLED_EMAIL", "ACLED_PASSWORD"] },
-  { "id": "opensky", "label": "OpenSky aircraft", "credit": "The OpenSky Network", "url": "https://opensky-network.org/", "licence": "Research and non-commercial use", "needs": ["OPENSKY_CLIENT_ID", "OPENSKY_CLIENT_SECRET"] }
+  { "id": "opensky", "label": "OpenSky aircraft", "credit": "The OpenSky Network (Schäfer et al., IPSN 2014)", "url": "https://opensky-network.org/", "licence": "Research and non-commercial use; pages that use the data should cite the OpenSky paper", "needs": ["OPENSKY_CLIENT_ID", "OPENSKY_CLIENT_SECRET"] }
 ]

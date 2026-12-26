@@ -13,6 +13,8 @@ class Settings:
     data_mode: str = "sample"  # "sample" or "live"
     database_url: str = DEFAULT_DATABASE
     cors_origins: str = ""
+    news_from: str = "files"  # "files" (GDELT's 15-minute files) or "api" (its search API)
+    gdelt_files_url: str = "https://storage.googleapis.com/data.gdeltproject.org/gdeltv2"
     # accounts and keys: leave empty until you have them
     firms_map_key: str = ""
     cloudflare_api_token: str = ""

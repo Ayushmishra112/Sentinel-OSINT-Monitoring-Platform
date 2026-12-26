@@ -111,7 +111,7 @@ def test_small_groups_get_few_hubs():
 
 def _gkg_run(fake_http, store, missing=()):
     """Latest file is 11:30; the last one read was 10:30."""
-    store.set_state("gkg_last", "http://data.gdeltproject.org/gdeltv2/20261226103000.gkg.csv.zip")
+    store.set_state("gkg_read", "2026-12-26T10:30:00+00:00")
     asked = []
 
     def reply(url, **kwargs):
@@ -132,9 +132,9 @@ def _gkg_run(fake_http, store, missing=()):
 
 def test_files_published_since_the_last_run_are_all_read(fake_http, store):
     result, asked = _gkg_run(fake_http, store)
-    assert [a[-14:] for a in asked] == ["20261226104500", "20261226110000", "20261226111500", "20261226113000"]
+    assert sorted(a[-14:] for a in asked) == ["20261226104500", "20261226110000", "20261226111500", "20261226113000"]
     assert len(result.mentions) == 4
-    assert store.get_state("gkg_last").endswith("20261226113000.gkg.csv.zip")
+    assert store.get_state("gkg_read") == "2026-12-26T11:30:00+00:00"
 
 
 def test_a_file_gdelt_never_published_is_skipped(fake_http, store):

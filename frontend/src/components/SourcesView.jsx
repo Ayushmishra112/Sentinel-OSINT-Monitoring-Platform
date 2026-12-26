@@ -19,7 +19,7 @@ const METHOD = [
   ['Attention level', 'Guarded from a score of 60, Elevated from 80, Critical from 95 when at least half of the sources agree.'],
   ['Signal network', 'Two things are linked when at least two articles in the past week mention both. A link says nothing about why.'],
   ['AI summaries', 'Written only from the listed items, with a citation for every statement. Statements without one are dropped. They can still be wrong: open the items. ACLED text is not sent to the model.'],
-  ['Limits', 'News coverage is uneven: some places and languages are reported far more than others. Satellite heat detections are not proof of military activity. Nothing here predicts events.'],
+  ['Limits', 'Only English-language news is read, and coverage is uneven: some places are reported far more than others. Satellite heat detections are not proof of military activity. Nothing here predicts events.'],
 ];
 
 export default function SourcesView({ sources, mode }) {

@@ -24,5 +24,6 @@ def fetch(ctx):
 
 COLLECTOR = Collector(
     name="opensky", label="OpenSky aircraft", family="flights", requires=("opensky_client_id", "opensky_client_secret"), every_minutes=60,
-    credit="The OpenSky Network", url="https://opensky-network.org/", licence="Research and non-commercial use", fetch=fetch,
+    credit="The OpenSky Network (Schäfer et al., IPSN 2014)", url="https://opensky-network.org/",
+    licence="Research and non-commercial use; pages that use the data should cite the OpenSky paper", fetch=fetch,
 )

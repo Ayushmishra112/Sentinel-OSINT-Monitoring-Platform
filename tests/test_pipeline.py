@@ -27,6 +27,7 @@ def replies():
     row[1], row[4] = recent.strftime("%Y%m%d%H%M%S"), "https://a.example/story"
     row[8], row[14] = "MARITIME_INCIDENT,1", "Maersk,1"
     row[10] = "4#Bab el Mandeb#YM#YM01#1#12.6#43.3#id#1"
+    row[26] = "<PAGE_TITLE>Ships rerouted</PAGE_TITLE>"
     packed = io.BytesIO()
     with zipfile.ZipFile(packed, "w") as archive:
         archive.writestr("x.gkg.csv", "\t".join(row))
@@ -88,3 +89,18 @@ def test_with_the_network_down_every_source_is_marked_failing_and_nothing_crashe
 def test_an_unknown_source_name_is_refused(run):
     with pytest.raises(SystemExit):
         run(replies(), "--only", "nonsense")
+
+
+def test_a_scheduled_run_can_be_limited_to_some_sources_without_forcing_them(run, monkeypatch):
+    passes = []
+
+    def stop_after_two(seconds):
+        passes.append(seconds)
+        if len(passes) == 2:
+            raise KeyboardInterrupt
+
+    monkeypatch.setattr(collect.time, "sleep", stop_after_two)
+    with pytest.raises(KeyboardInterrupt):
+        run(replies(), "--only", "usgs,gdacs", "--every", "300")
+    store = Store(__import__("os").environ["DATABASE_URL"])
+    assert store.run_count("usgs") == 1 and store.run_count("gdacs") == 1 and store.run_count("firms") == 0

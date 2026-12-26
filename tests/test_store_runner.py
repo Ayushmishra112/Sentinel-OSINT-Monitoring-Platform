@@ -79,3 +79,10 @@ def test_only_the_newest_mentions_are_read_when_there_are_too_many(store):
     store.save_mentions([{"url": f"https://m/{i}", "at": NOW - timedelta(hours=i), "entities": []} for i in range(5)])
     rows = store.mentions(since=NOW - timedelta(days=1), limit=2)
     assert sorted(r["url"] for r in rows) == ["https://m/0", "https://m/1"]
+
+
+def test_over_a_day_of_five_minute_checks_each_source_keeps_its_interval(store, settings, fake_http):
+    collectors = [fake("quarterly"), Collector(name="hourly", label="h", family="test", requires=(), every_minutes=60, credit="c", url="u", licence="l", fetch=lambda ctx: Result())]
+    for minute in range(0, 24 * 60, 5):
+        run_due(store, settings, fake_http(), collectors, now=NOW + timedelta(minutes=minute))
+    assert store.run_count("quarterly") == 96 and store.run_count("hourly") == 24

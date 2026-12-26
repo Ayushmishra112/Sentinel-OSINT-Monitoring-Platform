@@ -1,16 +1,29 @@
-"""News volume and headlines per region from the GDELT DOC 2.0 API. No key needed."""
+"""News volume and headlines per region from GDELT. No key needed.
+
+By default they are read from GDELT's 15-minute files (English-language news). With
+NEWS_FROM=api they come from the DOC 2.0 search API instead, which is rate limited."""
 import hashlib
+import html
 import re
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from math import ceil
 
 from ..regions import REGIONS
+from . import gdelt_files as files
 from .base import BadReply, Collector, Result
 
 URL = "https://api.gdeltproject.org/api/v2/doc/doc"
 BACKFILL_DAYS = 90
 CHUNK_DAYS = 7  # longer windows come back as daily figures, which are no use here
+HOUR = timedelta(hours=1)
+FIRST_DAYS = 9  # enough history for a score; `--backfill 90` fetches the full three months
+HEADLINES = 10  # kept per region and hour
+PASSING = 3  # kept when no headline names the region, only the article's text does
+TITLE = re.compile(r"<PAGE_TITLE>(.*?)</PAGE_TITLE>", re.S)
+# one check that rules out most articles before each region is tried in turn
+ANY_REGION = re.compile(r"(?<![A-Za-z])(?:" + "|".join(re.escape(w) for r in REGIONS for w in r.keywords) + ")", re.IGNORECASE)
 
 
 def _time(text):
@@ -31,7 +44,96 @@ def _hourly(reply):
     return totals
 
 
+def _key(text):
+    return re.sub(r"\W+", "", text).lower()
+
+
+def _story(region, key, title, link, outlet, at):
+    return {
+        "external_id": f"{region.id}:{hashlib.sha1(key.encode()).hexdigest()[:16]}", "region": region.id, "kind": "news",
+        "title": title, "url": link, "occurred_at": at, "value": None, "meta": {"outlet": outlet},
+    }
+
+
+def _matched(cells):
+    """An article and the regions it names, in its places or its headline."""
+    found = TITLE.search(cells[files.EXTRAS])
+    title = html.unescape(found.group(1)).strip()[:300] if found else ""
+    text = f"{title} | {cells[files.PLACES]}"  # the places cell holds their full names
+    named = [r for r in REGIONS if r.named_in(text)] if ANY_REGION.search(text) else []
+    return (named, title, cells[files.LINK], cells[files.OUTLET], files.when(cells)) if named else None
+
+
+def _hour(ctx, hour):
+    """(hour, stories by region), or (hour, None) if GDELT published nothing for it."""
+    stories, read_any = {r.id: {} for r in REGIONS}, False
+    for quarter in range(4):
+        data = files.download(ctx, hour + quarter * files.STEP)
+        if data is None:
+            continue
+        read_any = True
+        for named, title, link, outlet, at in files.read(data, _matched):
+            key = _key(title) or link  # one story repeated by many outlets counts once
+            for region in named:
+                stories[region.id].setdefault(key, _story(region, key, title, link, outlet, at))
+    return hour, stories if read_any else None
+
+
+def _wanted(ctx):
+    """The finished hours that have not been counted yet."""
+    newest = files.newest(ctx)
+    last = (newest - 3 * files.STEP).replace(minute=0, second=0, microsecond=0)  # its :45 file is out
+    since = ctx.now - timedelta(days=BACKFILL_DAYS)
+    have = set.intersection(*({hour for hour, _ in ctx.store.counts("gdelt_news", r.id, since)} for r in REGIONS))
+    if ctx.backfill_days:
+        start = ctx.now - timedelta(days=ctx.backfill_days)
+    elif have:
+        # carry on from the last hour, however long ago, and retry holes from the last two days
+        start = min(max(have) + HOUR, max(min(have), ctx.now - timedelta(days=2)))
+    else:
+        start = ctx.now - timedelta(days=FIRST_DAYS)
+    hour = max(start, since).replace(minute=0, second=0, microsecond=0)
+    wanted = []
+    while hour <= last:
+        if hour not in have:
+            wanted.append(hour)
+        hour += HOUR
+    return wanted
+
+
+def _headlines(region, stories):
+    titled = [s for s in stories if s["title"]]
+    about = [s for s in titled if region.named_in(s["title"])]
+    return about[:HEADLINES] if about else titled[:PASSING]
+
+
+def _from_files(ctx):
+    def save(done):
+        counts, items = [], []
+        for hour, stories in done:
+            for region in REGIONS:
+                counts.append((region.id, hour, len(stories[region.id])))
+                items.extend(_headlines(region, stories[region.id].values()))
+        ctx.store.save_counts("gdelt_news", counts)
+        ctx.store.save_items("gdelt_news", items)
+
+    wanted = _wanted(ctx)
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        # a day at a time, so that a long backfill keeps what it has if it is interrupted
+        for first in range(0, len(wanted), 24):
+            done = []
+            try:
+                for hour, stories in pool.map(lambda h: _hour(ctx, h), wanted[first:first + 24]):
+                    if stories is not None:
+                        done.append((hour, stories))
+            finally:
+                save(done)
+    return Result()
+
+
 def fetch(ctx):
+    if ctx.settings.news_from != "api":
+        return _from_files(ctx)
     result = Result()
     for region in REGIONS:
         days = ctx.backfill_days
@@ -56,15 +158,12 @@ def fetch(ctx):
         seen = set()
         for article in (articles or {}).get("articles", []):
             title, link = (article.get("title") or "").strip(), article.get("url") or ""
-            key = re.sub(r"\W+", "", title).lower()
+            key = _key(title)
             if not title or not link.startswith("http") or key in seen:  # one story repeated by many outlets counts once
                 continue
             seen.add(key)
-            result.items.append({
-                "external_id": f"{region.id}:{hashlib.sha1(key.encode()).hexdigest()[:16]}", "region": region.id, "kind": "news",
-                "title": title, "url": link, "occurred_at": _time(article.get("seendate") or ctx.now.strftime("%Y%m%d%H%M%S")),
-                "value": None, "meta": {"outlet": article.get("domain")},
-            })
+            seen_at = _time(article.get("seendate") or ctx.now.strftime("%Y%m%d%H%M%S"))
+            result.items.append(_story(region, key, title, link, article.get("domain"), seen_at))
     return result
 
 

@@ -56,7 +56,7 @@ def main(argv=None):
 
     parser = argparse.ArgumentParser(description="Collect data for Sentinel")
     parser.add_argument("--every", type=int, help="keep running, checking every N seconds")
-    parser.add_argument("--only", help="one collector by name")
+    parser.add_argument("--only", help="only these collectors (names separated by commas)")
     parser.add_argument("--backfill", type=int, help="days of news history to fetch")
     args = parser.parse_args(argv)
 
@@ -64,12 +64,16 @@ def main(argv=None):
     load_dotenv(Path(__file__).resolve().parents[1] / ".env")
     settings = Settings.from_env(os.environ)
     store, http = Store(settings.database_url), Http()
-    chosen = [c for c in ALL if not args.only or c.name == args.only]
-    if not chosen:
-        parser.error(f"no collector called {args.only}")
+    names = args.only.split(",") if args.only else [c.name for c in ALL]
+    unknown = sorted(set(names) - {c.name for c in ALL})
+    if unknown:
+        parser.error(f"no collector called {', '.join(unknown)}")
+    chosen = [c for c in ALL if c.name in names]
     while True:
         now = datetime.now(timezone.utc)
-        run_due(store, settings, http, chosen, now=now, force=bool(args.only or args.backfill), backfill_days=args.backfill)
+        # asking for one run of named collectors forces it; a repeating run keeps to each one's interval
+        force = bool((args.only and not args.every) or args.backfill)
+        run_due(store, settings, http, chosen, now=now, force=force, backfill_days=args.backfill)
         check_sources(store, settings, datetime.now(timezone.utc))
         store.prune(datetime.now(timezone.utc))
         for c in chosen:

@@ -66,7 +66,7 @@ def _alerts(hotspots, store, now):
         {"id": f"level-{h['id']}", "tier": h["threatTier"], "text": f"{h['name']}: news attention score {h['attentionScore']:.0f} of 100.", "url": None}
         for h in hotspots if h["threatTier"] in ("CRITICAL", "ELEVATED")
     ]
-    for item in store.items(since=now - DAY):
+    for item in store.items(since=now - DAY, without_kind="news"):
         strong_quake = item["kind"] == "quake" and (item["value"] or 0) >= 5.5
         red = item["kind"] == "disaster" and str((item["meta"] or {}).get("alert")).lower() in ("orange", "red")
         if strong_quake or red:
@@ -109,7 +109,7 @@ def temporal(store, settings, now):
     if not settings.live:
         return sample("temporal")
     hourly = {r.id: _series(store, r.id, now)[0] for r in REGIONS}
-    events = store.items(since=now - timedelta(days=31))
+    events = store.items(since=now - timedelta(days=31), without_kind="news")
     latest = max((h for s in hourly.values() for h in s.get("news", {}) if h < _hour(now)), default=None)
 
     def build(label, count, step, key, stamp):

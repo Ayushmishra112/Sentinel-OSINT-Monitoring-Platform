@@ -2,6 +2,7 @@
 None was captured from the service, so a live run may need small fixes."""
 import io
 import json
+from pathlib import Path
 import zipfile
 from datetime import datetime, timedelta, timezone
 
@@ -17,7 +18,7 @@ RED_SEA = next(r for r in REGIONS if r.id == "red-sea")
 
 
 def context(fake_http, replies, env=None, store=None):
-    return Context(settings=Settings.from_env(env or {}), http=fake_http(replies), now=NOW, store=store, backfill_days=0)
+    return Context(settings=Settings.from_env(dict({"NEWS_FROM": "api"}, **(env or {}))), http=fake_http(replies), now=NOW, store=store, backfill_days=0)
 
 
 def test_the_five_regions_match_the_sample_hotspots():
@@ -172,3 +173,11 @@ def test_a_rate_limited_request_is_retried_after_a_pause(monkeypatch):
     monkeypatch.setattr(http.session, "request", answer)
     assert http.get_json("https://example.org/x") == {}
     assert len(pauses) == 2 and pauses[1] > pauses[0]
+
+
+def test_usgs_reads_a_recorded_reply(fake_http):
+    recorded = json.loads((Path(__file__).parent / "fixtures" / "usgs_recorded.json").read_text())
+    result = usgs.COLLECTOR.fetch(context(fake_http, {"earthquake.usgs.gov": recorded}))
+    [quake] = result.items  # the two Californian ones are outside every region
+    assert quake["region"] == "red-sea" and quake["value"] == 6.2
+    assert quake["title"].endswith("Axum, Ethiopia") and quake["url"].startswith("https://earthquake.usgs.gov/")
