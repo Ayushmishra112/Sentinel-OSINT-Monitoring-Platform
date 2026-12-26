@@ -68,10 +68,10 @@ function App() {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.5 }}
-                className="flex flex-1 relative"
+                className="flex flex-1 min-w-0 relative"
               >
                 <LeftPanel />
-                <div className="flex-1 relative">
+                <div className="flex-1 min-w-0 relative">
                   <GlobeView
                     selectedId={selectedHotspot}
                     focusKey={focusKey}
@@ -90,7 +90,7 @@ function App() {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.5 }}
-                className="flex-1"
+                className="flex-1 min-w-0"
               >
                 <SignalNetwork />
               </motion.div>
@@ -103,7 +103,7 @@ function App() {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.5 }}
-                className="flex-1"
+                className="flex-1 min-w-0"
               >
                 <TemporalAnalysis />
               </motion.div>
