@@ -122,6 +122,7 @@ export default function GlobeView({ selectedId, onSelect, focusKey, coveredRight
         initial={{ opacity: 0, y: -4 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.4, duration: 0.8 }}
+        style={{ visibility: coveredRight ? 'hidden' : 'visible' }}
         className="absolute top-5 right-6 text-[10.5px] text-[#8a7e63] tracking-[0.06em] pointer-events-none z-10 text-right space-y-1"
       >
         <div className="uppercase tabular-nums">{HOTSPOTS.length} hotspots · {ATTENTION_ARCS.length} flows</div>
@@ -134,13 +135,14 @@ export default function GlobeView({ selectedId, onSelect, focusKey, coveredRight
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 0.6, duration: 1 }}
-        className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 pointer-events-none"
+        style={{ left: `calc(50% - ${coveredRight / 2}px)`, x: '-50%' }}
+        className="absolute bottom-6 z-10 pointer-events-none"
       >
         <div className="flex items-center gap-4 xl:gap-6 whitespace-nowrap text-[10px] text-[#4d5562] tabular-nums tracking-[0.08em] uppercase">
           <span>Sector 04</span>
-          <span className="w-12 h-px bg-[rgba(221,227,234,0.1)]" />
+          {!coveredRight && <span className="w-12 h-px bg-[rgba(221,227,234,0.1)]" />}
           <span ref={readoutRef}>LAT — · LON —</span>
-          <span className="w-12 h-px bg-[rgba(221,227,234,0.1)]" />
+          {!coveredRight && <span className="w-12 h-px bg-[rgba(221,227,234,0.1)]" />}
           <span>Drift 0.22°/s</span>
         </div>
       </motion.div>
