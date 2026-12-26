@@ -7,6 +7,7 @@ import TopNav from './components/TopNav';
 import LeftPanel from './components/LeftPanel';
 import RightPanel from './components/RightPanel';
 import AlertTicker from './components/AlertTicker';
+import ViewBoundary from './components/ViewBoundary';
 import { useDetailLayout } from './lib/layout';
 import { hasBooted, markBooted } from './lib/session';
 
@@ -37,7 +38,7 @@ function App() {
 
   // Fetch the first view while the splash is playing.
   useEffect(() => {
-    loadGlobeView();
+    loadGlobeView().catch(() => {}); // the view's own boundary reports a failure
   }, []);
 
   const handleSelect = useCallback((id) => {
@@ -94,22 +95,26 @@ function App() {
               >
                 <LeftPanel />
                 <div className="flex-1 min-w-0 relative">
-                  <Suspense fallback={viewLoading}>
-                    <GlobeView
-                      selectedId={selectedHotspot}
-                      focusKey={focusKey}
-                      onSelect={handleSelect}
-                      coveredRight={selectedHotspot ? detail.inset : 0}
+                  <ViewBoundary>
+                    <Suspense fallback={viewLoading}>
+                      <GlobeView
+                        selectedId={selectedHotspot}
+                        focusKey={focusKey}
+                        onSelect={handleSelect}
+                        coveredRight={selectedHotspot ? detail.inset : 0}
+                      />
+                    </Suspense>
+                  </ViewBoundary>
+                </div>
+                <ViewBoundary>
+                  <Suspense fallback={null}>
+                    <HotspotDetail
+                      hotspotId={selectedHotspot}
+                      layout={detail}
+                      onClose={() => setSelectedHotspot(null)}
                     />
                   </Suspense>
-                </div>
-                <Suspense fallback={null}>
-                  <HotspotDetail
-                    hotspotId={selectedHotspot}
-                    layout={detail}
-                    onClose={() => setSelectedHotspot(null)}
-                  />
-                </Suspense>
+                </ViewBoundary>
                 <RightPanel onSelect={handleSelect} selectedId={selectedHotspot} />
               </motion.div>
             )}
@@ -123,9 +128,11 @@ function App() {
                 transition={{ duration: 0.5 }}
                 className="flex-1 min-w-0"
               >
-                <Suspense fallback={viewLoading}>
-                  <SignalNetwork />
-                </Suspense>
+                <ViewBoundary>
+                  <Suspense fallback={viewLoading}>
+                    <SignalNetwork />
+                  </Suspense>
+                </ViewBoundary>
               </motion.div>
             )}
 
@@ -138,9 +145,11 @@ function App() {
                 transition={{ duration: 0.5 }}
                 className="flex-1 min-w-0"
               >
-                <Suspense fallback={viewLoading}>
-                  <TemporalAnalysis />
-                </Suspense>
+                <ViewBoundary>
+                  <Suspense fallback={viewLoading}>
+                    <TemporalAnalysis />
+                  </Suspense>
+                </ViewBoundary>
               </motion.div>
             )}
           </div>
