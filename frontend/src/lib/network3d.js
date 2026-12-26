@@ -148,3 +148,6 @@ export function createGraphBatch({ nodes, links }) {
 
   return { group, litNodes, dimNodes, links: lines, particles, setStyle, updatePositions, tickParticles, dispose };
 }
+
+// How far back the 3D camera starts: the graph's width grows with the cube root of its size.
+export const cameraDistance = (signals) => Math.round(Math.min(1200, Math.max(250, 1200 * Math.cbrt(signals / 1500))));

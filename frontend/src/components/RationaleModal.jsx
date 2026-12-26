@@ -2,9 +2,10 @@ import React, { useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { Dialog, DialogPortal } from './ui/dialog';
-import { formatDelta } from '../lib/format';
+import { formatDelta, formatScore, formatShare, levelName } from '../lib/format';
+import { Cites, EvidenceList } from './Evidence';
 
-export default function RationaleModal({ open, onClose, hotspot, intel }) {
+export default function RationaleModal({ open, onClose, hotspot, intel, evidence = [] }) {
   const visible = Boolean(open && hotspot && intel);
   const returnFocusTo = useRef(null);
 
@@ -49,7 +50,7 @@ export default function RationaleModal({ open, onClose, hotspot, intel }) {
                   >
                       <div className="px-7 py-5 border-b border-[rgba(221,227,234,0.06)] flex items-center justify-between">
                         <div>
-                          <div className="text-[10px] text-[#5e6773] tracking-[0.1em] uppercase">Confidence rationale</div>
+                          <div className="text-[10px] text-[#5e6773] tracking-[0.1em] uppercase">Full analysis</div>
                           <DialogPrimitive.Title className="mt-1 text-[#e8e2d5] text-[20px] font-light">{hotspot.name}</DialogPrimitive.Title>
                         </div>
                         <button
@@ -63,23 +64,26 @@ export default function RationaleModal({ open, onClose, hotspot, intel }) {
 
                       <div className="p-7 grid md:grid-cols-2 gap-10">
                         <section>
-                          <div className="text-[10px] text-[#5e6773] tracking-[0.1em] uppercase mb-4">Methodology — why this confidence</div>
+                          <div className="text-[10px] text-[#5e6773] tracking-[0.1em] uppercase mb-4">Why this reading</div>
                           <ul className="space-y-3">
-                            {(intel.extended_rationale || []).map((r, i) => (
+                            {(intel.rationale || []).map((r, i) => (
                               <motion.li
-                                key={`ext-${i}-${r.slice(0, 24)}`}
+                                key={`why-${i}-${r.text.slice(0, 24)}`}
                                 initial={{ opacity: 0 }}
                                 animate={{ opacity: 1 }}
                                 transition={{ delay: 0.05 * i }}
                                 className="flex gap-3"
                               >
                                 <span className="text-[11px] text-[#3e4753] tabular-nums pt-0.5">{(i + 1).toString().padStart(2, '0')}</span>
-                                <span className="text-[#b8c2cf] text-[13px] leading-relaxed">{r}</span>
+                                <span className="text-[#b8c2cf] text-[13px] leading-relaxed">{r.text}<Cites numbers={r.cites} /></span>
                               </motion.li>
                             ))}
                           </ul>
 
-                          <div className="mt-8 text-[10px] text-[#5e6773] tracking-[0.1em] uppercase mb-3">Signal weighting</div>
+                          <div className="mt-8 text-[10px] text-[#5e6773] tracking-[0.1em] uppercase mb-3">Items cited</div>
+                          <EvidenceList items={evidence} />
+
+                          <div className="mt-8 text-[10px] text-[#5e6773] tracking-[0.1em] uppercase mb-3">Source readings</div>
                           <div className="space-y-3">
                             {(hotspot.sources || []).map((s, i) => (
                               <motion.div
@@ -110,20 +114,20 @@ export default function RationaleModal({ open, onClose, hotspot, intel }) {
                           <div className="p-5 border border-[rgba(221,227,234,0.08)] bg-[#1a2029]">
                             <div className="text-[10px] text-[#5e6773] tracking-[0.1em] uppercase">Composite score</div>
                             <div className="mt-2 flex items-baseline gap-2 tabular-nums">
-                              <span className="text-[#e8e2d5] text-[30px] font-extralight tracking-tight">{hotspot.attentionScore.toFixed(1)}</span>
+                              <span className="text-[#e8e2d5] text-[30px] font-extralight tracking-tight">{formatScore(hotspot.attentionScore)}</span>
                               <span className="text-[#9ab4ce] text-[13px]">{formatDelta(hotspot.delta)}</span>
                             </div>
                             <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#7a8290]">
-                              <span>Conf {Math.round(hotspot.confidence * 100)}%</span>
+                              <span>Corroboration {formatShare(hotspot.confidence)}</span>
                               <span className="text-[#3e4753]">·</span>
-                              <span>{hotspot.threatTier.charAt(0) + hotspot.threatTier.slice(1).toLowerCase()}</span>
+                              <span>{levelName(hotspot.threatTier)}</span>
                               <span className="text-[#3e4753]">·</span>
-                              <span>{intel.model === 'static' ? 'Prewritten' : `Model ${intel.model.toLowerCase()}`}</span>
+                              <span>Model {intel.model.toLowerCase()}</span>
                             </div>
                           </div>
 
                           <div className="mt-5 text-[11px] text-[#5e6773] leading-relaxed">
-                            All figures here are made-up sample data. Sentinel outputs are anomaly-detection signals and attention-flow descriptions, not predictions of kinetic events. Analyst judgement is required for downstream interpretation.
+                            Written by an AI model from the listed items only; check the items before relying on it. Sentinel outputs are anomaly-detection signals and attention-flow descriptions, not predictions of kinetic events. Analyst judgement is required for downstream interpretation.
                           </div>
                         </section>
                       </div>

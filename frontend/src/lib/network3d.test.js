@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createGraphBatch, createPickTargets, isLit } from './network3d';
+import { createGraphBatch, createPickTargets, isLit, cameraDistance } from './network3d';
 
 const nodes = [
   { id: 'a', domain: 'cyber', val: 8, color: '#8a90b5' },
@@ -86,4 +86,11 @@ describe('createGraphBatch', () => {
     batch.tickParticles();
     expect(position(batch.particles, 0)[0]).toBeGreaterThan(10);
   });
+});
+
+it('starts the 3D camera closer when there are fewer signals', () => {
+  expect(cameraDistance(1500)).toBe(1200);
+  expect(cameraDistance(125)).toBeGreaterThanOrEqual(400);
+  expect(cameraDistance(125)).toBeLessThan(600);
+  expect(cameraDistance(3)).toBeGreaterThanOrEqual(250);
 });

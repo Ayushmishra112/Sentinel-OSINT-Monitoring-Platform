@@ -53,3 +53,46 @@ describe('analyse', () => {
     });
   });
 });
+
+describe('analyse with live figures', () => {
+  const live = {
+    label: '24 hours',
+    spikeAt: 3,
+    series: Array.from({ length: 8 }, (_, i) => ({ label: `${i}:00`, score: i === 5 ? 100 : 10, baseline: 10, spread: 5, confidence: null })),
+    regions: [{ name: 'Red Sea', values: [50, 50, 50, 50, 50, 99, 50, 50] }],
+    sources: Array.from({ length: 8 }, (_, i) => ({ label: `${i}:00`, news: i === 5 ? 100 : 10 })),
+    sourceNames: { news: 'News' },
+  };
+
+  it('uses the spread and threshold that come with the data', () => {
+    const result = analyse(live);
+    expect(result.spikeAt).toBe(3);
+    expect(result.series[0].range).toEqual([0, 25]);
+    expect(result.spikes.map((s) => [s.at, s.swing, s.source])).toEqual([['5:00', 18, 'News']]);
+    expect(result.summary.confidence).toBeNull();
+    expect(result.sources.map((s) => s.name)).toEqual(['News']);
+  });
+
+  it('copes with hours that have no history and with no sources at all', () => {
+    const bare = { ...live, series: live.series.map((p) => ({ ...p, baseline: null, spread: null })), sources: live.series.map((p) => ({ label: p.label })), sourceNames: {} };
+    const result = analyse(bare);
+    expect(result.spikes).toEqual([]);
+    expect(result.sources).toEqual([]);
+    expect(result.summary.overBaseline).toBeNull();
+    expect(JSON.stringify(result)).not.toMatch(/NaN|Infinity/);
+  });
+
+  it('gives nothing for an empty period', () => {
+    expect(analyse({ label: '24 hours', series: [], regions: [], sources: [] })).toBeNull();
+  });
+});
+
+it('takes the raised region from the data when the data names it', () => {
+  const range = {
+    label: '24 hours', spikeAt: 3,
+    series: Array.from({ length: 6 }, (_, i) => ({ label: `${i}`, score: i === 3 ? 100 : 10, baseline: 10, spread: 5, region: i === 3 ? 'Red Sea' : null })),
+    regions: [{ name: 'Arctic Zone', values: [10, 10, 10, 90, 10, 10] }, { name: 'Red Sea', values: [100, 100, 100, 100, 100, 100] }],
+    sources: [], sourceNames: {},
+  };
+  expect(analyse(range).spikes.map((s) => s.region)).toEqual(['Red Sea']);
+});

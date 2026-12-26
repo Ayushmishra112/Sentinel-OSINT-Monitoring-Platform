@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { SYSTEM_ALERTS } from '../data/intelSummaries';
+import { useDashboard } from '../lib/data/dashboard';
 
 const tierStyle = (tier) => {
   switch (tier) {
@@ -12,7 +12,9 @@ const tierStyle = (tier) => {
 };
 
 export default function AlertTicker() {
-  const stream = [...SYSTEM_ALERTS, ...SYSTEM_ALERTS];
+  const { alerts } = useDashboard();
+  if (!alerts.length) return null;
+  const stream = [...alerts, ...alerts];
   return (
     <div className="relative w-full overflow-hidden border-b border-[rgba(221,227,234,0.05)] panel-surface" data-testid="alert-ticker">
       <div className="absolute left-0 top-0 bottom-0 w-8 lg:w-32 z-10 pointer-events-none" style={{
@@ -29,7 +31,7 @@ export default function AlertTicker() {
         {stream.map((a, i) => {
           const s = tierStyle(a.tier);
           return (
-            <div key={`${a.tier}-${i}`} className="flex items-center gap-2.5 text-[11.5px]">
+            <div key={`${a.id}-${i}`} className="flex items-center gap-2.5 text-[11.5px]">
               <span className="w-1 h-1 rounded-full" style={{ background: s.dot }} />
               <span className="text-[#5e6773] tracking-[0.06em] uppercase">{s.label}</span>
               <span className="text-[#b8c2cf]">{a.text}</span>

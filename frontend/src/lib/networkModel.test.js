@@ -1,7 +1,7 @@
 import { GRAPH_NODES_DENSE as NODES, GRAPH_LINKS_DENSE as LINKS, DOMAINS } from '../data/networkGraphDense';
 import {
   pairCounts, ringOrder, chordCrossings, neighbours,
-  outsideLinks, searchSignals, signalName, STRONG_LINKS,
+  outsideLinks, searchSignals, signalName, labelSignals, STRONG_LINKS,
 } from './networkModel';
 
 const pairs = pairCounts(NODES, LINKS);
@@ -48,7 +48,7 @@ describe('search', () => {
   });
 
   it('tells apart signals that share a name', () => {
-    const labels = NODES.map((n) => signalName(n));
+    const labels = labelSignals(NODES).map((n) => signalName(n));
     expect(new Set(labels).size).toBe(NODES.length);
   });
 });

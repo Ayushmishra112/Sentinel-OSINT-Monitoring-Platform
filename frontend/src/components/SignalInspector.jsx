@@ -1,6 +1,5 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { DOMAIN_STATS, GRAPH_NODES_DENSE } from '../data/networkGraphDense';
 
 /**
  * Right-hand inspector sidebar for the Signal Network.
@@ -9,7 +8,7 @@ import { DOMAIN_STATS, GRAPH_NODES_DENSE } from '../data/networkGraphDense';
  *
  * Pure presentational — receives all state via props.
  */
-function SelectedNodeCard({ selectedNode, connected, domainMap, onClear }) {
+function SelectedNodeCard({ selectedNode, connected, domainMap, byId, onClear }) {
   return (
     <motion.div
       key={selectedNode.id}
@@ -42,7 +41,7 @@ function SelectedNodeCard({ selectedNode, connected, domainMap, onClear }) {
         </div>
       </div>
 
-      <ConnectedSignalsList selectedNode={selectedNode} connected={connected} domainMap={domainMap} />
+      <ConnectedSignalsList selectedNode={selectedNode} connected={connected} domainMap={domainMap} byId={byId} />
 
       <button
         data-testid="signal-clear-focus"
@@ -55,7 +54,7 @@ function SelectedNodeCard({ selectedNode, connected, domainMap, onClear }) {
   );
 }
 
-function ConnectedSignalsList({ selectedNode, connected, domainMap }) {
+function ConnectedSignalsList({ selectedNode, connected, domainMap, byId }) {
   if (!connected) return null;
   const ids = [...connected].filter((id) => id !== selectedNode.id);
   const sample = ids.slice(0, 24);
@@ -66,7 +65,7 @@ function ConnectedSignalsList({ selectedNode, connected, domainMap }) {
       <div className="text-[10px] text-[#5e6773] tracking-[0.08em] uppercase mb-2">Connected signals (sample)</div>
       <div className="space-y-1 max-h-[220px] overflow-y-auto pr-1">
         {sample.map((id) => {
-          const n = GRAPH_NODES_DENSE.find((x) => x.id === id);
+          const n = byId.get(id);
           if (!n) return null;
           return (
             <div key={id} className="flex items-center gap-2 py-1.5 text-[12px]">
@@ -86,16 +85,16 @@ function ConnectedSignalsList({ selectedNode, connected, domainMap }) {
   );
 }
 
-function DomainLegend() {
+function DomainLegend({ domains, nodes }) {
   return (
     <div className="mt-6 pt-5 border-t border-[rgba(221,227,234,0.06)]">
-      <div className="text-[10px] text-[#5e6773] tracking-[0.08em] uppercase mb-3">Threat domains</div>
+      <div className="text-[10px] text-[#5e6773] tracking-[0.08em] uppercase mb-3">Domains</div>
       <div className="space-y-1.5">
-        {DOMAIN_STATS.map((d) => (
+        {domains.map((d) => (
           <div key={d.id} className="flex items-center gap-2 text-[12px]">
             <span className="w-1.5 h-1.5 rounded-full" style={{ background: d.color }} />
             <span className="text-[#b8c2cf] flex-1 truncate">{d.label}</span>
-            <span className="text-[10px] text-[#5e6773] tracking-[0.04em] tabular-nums">{d.nodeCount}</span>
+            <span className="text-[10px] text-[#5e6773] tracking-[0.04em] tabular-nums">{nodes.filter((n) => n.domain === d.id).length}</span>
           </div>
         ))}
       </div>
@@ -108,6 +107,9 @@ export function SignalInspector({
   connected,
   domainMap,
   domainsCount,
+  byId,
+  domains,
+  nodes,
   onClear,
   onClose, // set when shown as a bottom sheet
 }) {
@@ -147,6 +149,7 @@ export function SignalInspector({
             selectedNode={selectedNode}
             connected={connected}
             domainMap={domainMap}
+            byId={byId}
             onClear={onClear}
           />
         ) : (
@@ -156,7 +159,7 @@ export function SignalInspector({
         )}
       </div>
 
-      <DomainLegend />
+      <DomainLegend domains={domains} nodes={nodes} />
     </motion.div>
   );
 }

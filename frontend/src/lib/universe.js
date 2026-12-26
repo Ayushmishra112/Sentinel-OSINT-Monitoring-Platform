@@ -1,12 +1,12 @@
 // The Signal Network drawn as a universe: each domain is a star cluster, each hub
 // a bright knot inside it, with stray stars drifting between clusters. The layout is
 // computed once and is the same on every visit, so there is nothing to wait for.
-import { DOMAINS } from '../data/networkGraphDense';
 import { pairCounts, ringOrder, STRONG_LINKS } from './networkModel';
 
 export const MIN_ZOOM = 0.15;
 export const MAX_ZOOM = 12;
 const GOLDEN_ANGLE = 2.39996;
+const MIN_RADIUS = 65; // a cluster of a few signals still needs room around it
 
 function random(seed) {
   let state = seed;
@@ -19,16 +19,28 @@ function random(seed) {
 }
 
 // Clusters start around an ellipse, then pull toward the ones they link to most.
-function placeGalaxies(nodes, links) {
+function placeGalaxies(nodes, links, domains) {
   const pairs = pairCounts(nodes, links);
-  const order = ringOrder(DOMAINS.map((d) => d.id), pairs.filter((p) => p.count >= STRONG_LINKS));
+  const used = new Set(nodes.map((n) => n.domain));
+  const order = ringOrder(domains.map((d) => d.id).filter((id) => used.has(id)), pairs.filter((p) => p.count >= STRONG_LINKS));
   const galaxies = order.map((id, i) => {
     const angle = (i / order.length) * Math.PI * 2;
     const count = nodes.filter((n) => n.domain === id).length;
     const wobble = 0.45 + 0.95 * ((i * 7) % 5) / 4; // so the clusters do not form a neat ring
-    return { id, count, radius: 6 + 0.011 * count ** 1.9, x: Math.cos(angle) * 700 * wobble, y: Math.sin(angle) * 420 * wobble };
+    return { id, count, radius: Math.max(MIN_RADIUS, 6 + 0.011 * count ** 1.9), x: Math.cos(angle) * 700 * wobble, y: Math.sin(angle) * 420 * wobble };
   });
   const byId = new Map(galaxies.map((g) => [g.id, g]));
+  // pushes overlapping clusters apart
+  const spaceOut = () => galaxies.forEach((a, i) => galaxies.slice(i + 1).forEach((b) => {
+    const d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    const room = (a.radius + b.radius) * 1.02;
+    if (d >= room) return;
+    const push = ((room - d) / d) * 0.5;
+    a.x -= (b.x - a.x) * push;
+    a.y -= (b.y - a.y) * push;
+    b.x += (b.x - a.x) * push;
+    b.y += (b.y - a.y) * push;
+  }));
   for (let step = 0; step < 600; step += 1) {
     pairs.filter((p) => p.count >= 6).forEach((p) => {
       const a = byId.get(p.a);
@@ -40,25 +52,18 @@ function placeGalaxies(nodes, links) {
       b.x -= (b.x - a.x) * pull;
       b.y -= (b.y - a.y) * pull;
     });
-    galaxies.forEach((a, i) => galaxies.slice(i + 1).forEach((b) => {
-      const d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-      const room = (a.radius + b.radius) * 1.02;
-      if (d >= room) return;
-      const push = ((room - d) / d) * 0.5;
-      a.x -= (b.x - a.x) * push;
-      a.y -= (b.y - a.y) * push;
-      b.x += (b.x - a.x) * push;
-      b.y += (b.y - a.y) * push;
-    }));
+    spaceOut();
     galaxies.forEach((g) => { g.x *= 0.9995; g.y *= 0.998; });
   }
+  // in a small network the links can outweigh the spacing, so give spacing the last word
+  if (galaxies.some((g) => g.radius === MIN_RADIUS)) for (let step = 0; step < 100; step += 1) spaceOut();
   return { galaxies, pairs };
 }
 
-export function buildUniverse(nodes, links) {
+export function buildUniverse(nodes, links, domains) {
   const next = random(0x51a7);
   const gauss = () => Math.sqrt(-2 * Math.log(next() || 1e-9)) * Math.cos(2 * Math.PI * next());
-  const { galaxies, pairs } = placeGalaxies(nodes, links);
+  const { galaxies, pairs } = placeGalaxies(nodes, links, domains);
   const galaxy = new Map(galaxies.map((g) => [g.id, g]));
   const domainOf = new Map(nodes.map((n) => [n.id, n.domain]));
 
@@ -77,8 +82,10 @@ export function buildUniverse(nodes, links) {
 
   const placed = new Map();
   galaxies.forEach((g, gi) => {
-    const hubs = nodes.filter((n) => n.domain === g.id && n.isAnchor);
-    const members = nodes.filter((n) => n.domain === g.id && !n.isAnchor);
+    const here = nodes.filter((n) => n.domain === g.id);
+    const marked = here.filter((n) => n.isAnchor);
+    const hubs = marked.length ? marked : here.slice(0, 1); // the rest need a knot to gather round
+    const members = here.filter((n) => !hubs.includes(n));
     const knots = new Map(hubs.map((h, i) => {
       const angle = i * GOLDEN_ANGLE + gi;
       const out = g.radius * (0.7 * Math.sqrt((i + 0.35) / hubs.length) + 0.08 * next());

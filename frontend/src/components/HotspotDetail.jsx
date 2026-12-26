@@ -1,11 +1,12 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { AreaChart, Area, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, ReferenceLine } from 'recharts';
-import { HOTSPOTS } from '../data/hotspots';
-import { INTEL_SUMMARIES } from '../data/intelSummaries';
+import { useDashboard } from '../lib/data/dashboard';
+import { API_URL } from '../lib/data/load';
 import { mergeIntel } from '../lib/mergeIntel';
-import { generateIntelSummary, cachedIntel } from '../lib/intelApi';
-import { formatDelta } from '../lib/format';
+import { getSummary, cachedSummary } from '../lib/intelApi';
+import { formatDelta, formatScore, formatShare, webUrl } from '../lib/format';
+import { Cites, EvidenceList } from './Evidence';
 import RationaleModal from './RationaleModal';
 import useBookmarks from '../hooks/useBookmarks';
 
@@ -25,49 +26,60 @@ const SectionLabel = ({ children }) => (
   <div className="text-[10px] text-[#5e6773] tracking-[0.1em] uppercase mb-3">{children}</div>
 );
 
-export default function HotspotDetail({ hotspotId, layout, onClose }) {
-  const hotspot = hotspotId ? HOTSPOTS.find((h) => h.id === hotspotId) : null;
-  const staticIntel = hotspotId ? INTEL_SUMMARIES[hotspotId] : null;
+// Why there is no AI summary, when the server says there is none.
+const NO_SUMMARY = {
+  not_configured: 'No AI key is set on the server.',
+  daily_cap: "Today's AI limit is reached.",
+  no_evidence: 'Nothing has been collected to summarise.',
+  unavailable: 'AI model unavailable.',
+};
 
-  const [intel, setIntel] = useState(null);
+export default function HotspotDetail({ hotspotId, layout, onClose }) {
+  const { mode, hotspots } = useDashboard();
+  const sample = mode === 'sample';
+  const hotspot = hotspotId ? hotspots.find((h) => h.id === hotspotId) : null;
+
+  const [reply, setReply] = useState(null); // { summary, reason, evidence }
   const [loading, setLoading] = useState(false);
-  const [llmError, setLlmError] = useState(false);
   const [rationaleOpen, setRationaleOpen] = useState(false);
   const requestKeyRef = useRef(0);
 
   const { has: isBookmarked, toggle: toggleBookmark } = useBookmarks();
+  const id = hotspot?.id;
 
   useEffect(() => {
     const myKey = ++requestKeyRef.current;
-    const cached = hotspot ? cachedIntel(hotspot.id) : undefined;
-    setIntel(cached || null);
-    setLlmError(false);
-    setLoading(Boolean(hotspot) && !cached);
-    if (!hotspot || cached) return;
-    const recentEvents = (hotspot.timeline || []).slice(0, 4).map((e) => e.label);
-    generateIntelSummary(hotspot, recentEvents)
+    const cached = id ? cachedSummary(id) : undefined;
+    setReply(cached || null);
+    setLoading(Boolean(id && API_URL) && !cached);
+    if (!id || cached) return;
+    getSummary(id)
       .then((data) => {
-        if (myKey !== requestKeyRef.current) return;
-        setIntel(data);
-        setLlmError(!data);
+        if (myKey === requestKeyRef.current) setReply(data);
       })
       .catch((err) => {
         if (myKey !== requestKeyRef.current) return;
-        console.warn('Intel generation failed:', err?.message || err);
-        setLlmError(true);
+        console.warn('Summary request failed:', err?.message || err);
+        setReply({ summary: null, reason: 'unavailable', evidence: [] });
       })
       .finally(() => {
         if (myKey === requestKeyRef.current) setLoading(false);
       });
-  }, [hotspot]);
+  }, [id]);
 
-  const merged = mergeIntel(staticIntel, intel);
+  const summary = reply?.summary || null;
+  const merged = mergeIntel(hotspot?.summary, summary);
+  const evidence = reply?.evidence || [];
+  // the sample's own text needs no list; a summary's citations and real items do
+  const showEvidence = evidence.length > 0 && (merged.source === 'llm' || !sample);
+  const why = !loading && reply && !summary ? NO_SUMMARY[reply.reason] : null;
 
   const chartData = hotspot
     ? hotspot.trend.map((v, i) => ({
         t: `T-${(hotspot.trend.length - i - 1)}h`,
         score: v,
-        baseline: Math.max(20, v - 14 - Math.sin(i / 3) * 4),
+        // the sample draws an illustrative baseline; live data has none to draw here
+        ...(sample ? { baseline: Math.max(20, v - 14 - Math.sin(i / 3) * 4) } : {}),
       }))
     : [];
 
@@ -139,15 +151,15 @@ export default function HotspotDetail({ hotspotId, layout, onClose }) {
             {/* score row — large authoritative numbers */}
             <div className="grid grid-cols-3 border-b border-[rgba(221,227,234,0.05)]">
               {[
-                { label: 'Attention', value: hotspot.attentionScore.toFixed(1), accent: '#eaf0f6' },
-                { label: 'Confidence', value: `${Math.round(hotspot.confidence * 100)}%`, accent: '#b8c2cf' },
+                { label: 'Attention', value: formatScore(hotspot.attentionScore), accent: '#eaf0f6' },
+                { label: 'Corroboration', value: formatShare(hotspot.confidence), accent: '#b8c2cf' },
                 { label: 'Δ 24h', value: formatDelta(hotspot.delta), accent: '#9ab4ce' },
               ].map((s, idx) => (
                 <div key={s.label} className={
-                  'px-5 py-5 ' + (idx > 0 ? 'border-l border-[rgba(221,227,234,0.05)]' : '')
+                  'px-4 py-5 min-w-0 ' + (idx > 0 ? 'border-l border-[rgba(221,227,234,0.05)]' : '')
                 }>
                   <div className="text-[10px] text-[#5e6773] tracking-[0.1em] uppercase">{s.label}</div>
-                  <div className="mt-2 text-[26px] font-extralight tabular-nums tracking-[-0.015em] leading-none" style={{ color: s.accent }}>
+                  <div className="mt-2 text-[22px] sm:text-[26px] font-extralight tabular-nums tracking-[-0.015em] leading-none" style={{ color: s.accent }}>
                     {s.value}
                   </div>
                 </div>
@@ -156,10 +168,12 @@ export default function HotspotDetail({ hotspotId, layout, onClose }) {
 
             {/* AI intel */}
             <div className="px-6 pt-6 pb-6 border-b border-[rgba(221,227,234,0.06)]">
-              <div className="flex items-center justify-between mb-3">
-                <div className="text-[10px] text-[#5e6773] tracking-[0.1em] uppercase">Intel summary · sample data</div>
+              <div className="flex items-center justify-between gap-3 mb-3">
+                <div className="text-[10px] text-[#5e6773] tracking-[0.1em] uppercase">
+                  Intel summary{sample ? ' · sample data' : ''}
+                </div>
                 <div
-                  className="flex items-center gap-1.5 text-[10px] tracking-[0.06em] uppercase"
+                  className="flex items-center gap-1.5 text-[10px] tracking-[0.06em] uppercase text-right"
                   data-testid="intel-status"
                 >
                   <span className={
@@ -167,7 +181,7 @@ export default function HotspotDetail({ hotspotId, layout, onClose }) {
                     (loading ? 'bg-[#9ab4ce]' : merged.source === 'llm' ? 'bg-[#7c9b8e]' : 'bg-[#3e4753]')
                   } />
                   <span className={loading ? 'text-[#9ab4ce]' : merged.source === 'llm' ? 'text-[#7a8290]' : 'text-[#5e6773]'}>
-                    {loading ? 'Generating' : merged.source === 'llm' ? `AI · ${(merged.model || '').toLowerCase()}` : 'Prewritten'}
+                    {loading ? 'Generating' : merged.source === 'llm' ? `AI · ${(merged.model || '').toLowerCase()}` : merged.source === 'static' ? 'Prewritten' : 'Not written'}
                   </span>
                 </div>
               </div>
@@ -197,41 +211,43 @@ export default function HotspotDetail({ hotspotId, layout, onClose }) {
 
               {!loading && merged.headline && (
                 <motion.p
-                  key={merged.source + (merged.headline || '')}
+                  key={merged.source + merged.headline.text}
                   initial={{ opacity: 0, y: 4 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.4 }}
                   className="text-[#e8e2d5] text-[14px] leading-[1.55] font-light"
                 >
-                  {merged.headline}
+                  {merged.headline.text}
+                  <Cites numbers={merged.headline.cites} />
                 </motion.p>
               )}
 
-              {!loading && merged.body && merged.body.length > 0 && (
+              {!loading && merged.body.length > 0 && (
                 <ul className="mt-4 space-y-3">
                   {merged.body.map((line, i) => (
                     <motion.li
-                      key={`${merged.source}-body-${i}-${(line || '').slice(0, 24)}`}
+                      key={`${merged.source}-body-${i}-${line.text.slice(0, 24)}`}
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
                       transition={{ delay: 0.05 + i * 0.06, duration: 0.35 }}
                       className="text-[12.5px] text-[#8a93a0] leading-relaxed pl-4 border-l border-[rgba(221,227,234,0.08)]"
                     >
-                      {line}
+                      {line.text}
+                      <Cites numbers={line.cites} />
                     </motion.li>
                   ))}
                 </ul>
               )}
 
-              {!loading && merged.rationale && merged.rationale.length > 0 && (
+              {!loading && merged.rationale.length > 0 && (
                 <div className="mt-6">
                   <div className="flex items-center justify-between mb-2">
-                    <div className="text-[10px] text-[#5e6773] tracking-[0.1em] uppercase">Confidence rationale</div>
-                    {intel && intel.extended_rationale?.length > 0 && (
+                    <div className="text-[10px] text-[#5e6773] tracking-[0.1em] uppercase">Why this reading</div>
+                    {summary && evidence.length > 0 && (
                       <button
                         data-testid="view-rationale-details"
                         onClick={() => setRationaleOpen(true)}
-                        className="text-[11px] text-[#8a93a0] hover:text-[#e8e2d5] transition-colors"
+                        className="text-[11px] text-[#8a93a0] hover:text-[#e8e2d5] transition-colors max-lg:h-11"
                       >
                         Full analysis →
                       </button>
@@ -239,25 +255,35 @@ export default function HotspotDetail({ hotspotId, layout, onClose }) {
                   </div>
                   <div className="space-y-1.5">
                     {merged.rationale.map((r, i) => (
-                      <div key={`rat-${i}-${r.slice(0, 24)}`} className="flex gap-2 text-[12px] text-[#7a8290]">
+                      <div key={`rat-${i}-${r.text.slice(0, 24)}`} className="flex gap-2 text-[12px] text-[#7a8290]">
                         <span className="text-[#3e4753] tabular-nums">{(i + 1).toString().padStart(2, '0')}</span>
-                        <span>{r}</span>
+                        <span>{r.text}<Cites numbers={r.cites} /></span>
                       </div>
                     ))}
                   </div>
                 </div>
               )}
 
-              {llmError && !loading && (
-                <div className="mt-3 text-[11px] text-[#8aa3bb]">
-                  AI model unavailable. Showing the prewritten sample summary.
+              {why && (
+                <div className="mt-3 text-[11px] text-[#8aa3bb]" data-testid="intel-note">
+                  {why} {merged.source === 'static' ? 'Showing the prewritten sample summary.' : 'The collected items are listed below.'}
+                </div>
+              )}
+
+              {showEvidence && (
+                <div className="mt-5">
+                  <div className="text-[10px] text-[#5e6773] tracking-[0.1em] uppercase mb-2">
+                    {merged.source === 'llm' ? 'Items cited' : 'Collected items'}
+                  </div>
+                  <EvidenceList items={evidence} />
                 </div>
               )}
             </div>
 
             {/* trend chart */}
             <div className="px-6 pt-5 pb-5 border-b border-[rgba(221,227,234,0.06)]">
-              <SectionLabel>Attention trace · 16h</SectionLabel>
+              <SectionLabel>{sample ? 'Attention trace · 16h' : 'News articles per hour · last 16'}</SectionLabel>
+              {chartData.length === 0 ? <p className="text-[12px] text-[#848e9b]">No readings yet.</p> : (
               <div className="h-[140px] -mx-1">
                 <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 1, height: 1 }}>
                   <AreaChart data={chartData} margin={{ top: 6, right: 4, left: 4, bottom: 0 }}>
@@ -271,16 +297,18 @@ export default function HotspotDetail({ hotspotId, layout, onClose }) {
                     <XAxis dataKey="t" tick={{ fill: 'rgba(221,227,234,0.35)', fontSize: 10 }} axisLine={false} tickLine={false} interval={2} />
                     <YAxis tick={{ fill: 'rgba(221,227,234,0.35)', fontSize: 10 }} axisLine={false} tickLine={false} width={24} />
                     <Tooltip cursor={{ stroke: tierTone, strokeOpacity: 0.3 }} />
-                    <Area type="monotone" dataKey="baseline" stroke="rgba(221,227,234,0.35)" strokeDasharray="3 3" fill="transparent" strokeWidth={1} />
+                    {sample && <Area type="monotone" dataKey="baseline" stroke="rgba(221,227,234,0.35)" strokeDasharray="3 3" fill="transparent" strokeWidth={1} />}
                     <Area type="monotone" dataKey="score" stroke={tierTone} fill={`url(#g-score-${hotspot.id})`} strokeWidth={1.4} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
+              )}
             </div>
 
             {/* signal sources */}
             <div className="px-6 pt-5 pb-5 border-b border-[rgba(221,227,234,0.06)]">
-              <SectionLabel>Signal sources</SectionLabel>
+              <SectionLabel>{sample ? 'Signal sources' : 'Each source against its own history'}</SectionLabel>
+              {hotspot.sources.length === 0 && <p className="text-[12px] text-[#848e9b]">No source readings yet.</p>}
               <div className="space-y-3">
                 {hotspot.sources.map((s, i) => (
                   <motion.div
@@ -310,6 +338,7 @@ export default function HotspotDetail({ hotspotId, layout, onClose }) {
             {/* recent timeline */}
             <div className="px-6 pt-5 pb-8">
               <SectionLabel>Recent activity</SectionLabel>
+              {hotspot.timeline.length === 0 && <p className="text-[12px] text-[#848e9b]">Nothing collected yet.</p>}
               <div className="relative pl-4">
                 <div className="absolute left-0 top-1 bottom-1 w-px bg-[rgba(221,227,234,0.08)]" />
                 <div className="space-y-4">
@@ -328,7 +357,11 @@ export default function HotspotDetail({ hotspotId, layout, onClose }) {
                           {e.tag}
                         </span>
                       </div>
-                      <div className="mt-1 text-[12.5px] text-[#b8c2cf] leading-relaxed">{e.label}</div>
+                      <div className="mt-1 text-[12.5px] text-[#b8c2cf] leading-relaxed break-words">
+                        {webUrl(e.url) ? (
+                          <a href={e.url} target="_blank" rel="noreferrer noopener" className="underline decoration-[rgba(154,180,206,0.4)] underline-offset-2 hover:text-[#eef2f7]">{e.label}</a>
+                        ) : e.label}
+                      </div>
                     </motion.div>
                   ))}
                 </div>
@@ -342,7 +375,8 @@ export default function HotspotDetail({ hotspotId, layout, onClose }) {
         open={rationaleOpen}
         onClose={() => setRationaleOpen(false)}
         hotspot={hotspot}
-        intel={intel}
+        intel={summary}
+        evidence={evidence}
       />
     </>
   );

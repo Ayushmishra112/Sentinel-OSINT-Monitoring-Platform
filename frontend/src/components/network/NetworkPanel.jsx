@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { STAR_COLORS } from '../../lib/drawUniverse';
 import { outsideLinks, signalName } from '../../lib/networkModel';
+import LinkArticles from './LinkArticles';
 
 const PREVIEW = 8;
 
@@ -33,9 +34,19 @@ function Signal({ node, near, byId, labels, onStar, onClear }) {
         <span className="text-[12px] text-[#848e9b]">linked {near.size === 1 ? 'signal' : 'signals'}</span>
       </div>
       {away.length > 0 && <Heading>In other domains ({away.length})</Heading>}
-      {away.map((n) => <Row key={n.id} color={STAR_COLORS[n.domain]} label={signalName(n)} note={labels.short[n.domain]} onClick={() => onStar(n.id)} />)}
+      {away.map((n) => (
+        <React.Fragment key={n.id}>
+          <Row color={STAR_COLORS[n.domain]} label={signalName(n)} note={labels.short[n.domain]} onClick={() => onStar(n.id)} />
+          <LinkArticles a={node.id} b={n.id} />
+        </React.Fragment>
+      ))}
       {home.length > 0 && <Heading>In this domain ({home.length})</Heading>}
-      {(all ? home : home.slice(0, PREVIEW)).map((n) => <Row key={n.id} color={STAR_COLORS[n.domain]} label={signalName(n)} onClick={() => onStar(n.id)} />)}
+      {(all ? home : home.slice(0, PREVIEW)).map((n) => (
+        <React.Fragment key={n.id}>
+          <Row color={STAR_COLORS[n.domain]} label={signalName(n)} onClick={() => onStar(n.id)} />
+          <LinkArticles a={node.id} b={n.id} />
+        </React.Fragment>
+      ))}
       {home.length > PREVIEW && (
         <button type="button" className="text-[12px] text-[#9ab4ce] py-2 max-lg:min-h-[44px]" onClick={() => setAll(!all)}>
           {all ? 'Show fewer' : `Show all ${home.length}`}

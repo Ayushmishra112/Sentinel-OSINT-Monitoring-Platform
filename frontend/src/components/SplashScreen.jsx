@@ -2,7 +2,13 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { STARTUP_SEQUENCE } from '../data/systemMetrics';
 
-export default function SplashScreen({ onComplete }) {
+const ABOUT = {
+  sample: ['Sample data', 'Everything shown is made-up sample data.'],
+  live: ['Live data', 'Figures come from public sources.'],
+};
+
+export default function SplashScreen({ onComplete, mode }) {
+  const [tag, line] = ABOUT[mode] || ['', ''];
   const [step, setStep] = useState(0);
   const [progress, setProgress] = useState(0);
   const done = useRef(false);
@@ -68,7 +74,7 @@ export default function SplashScreen({ onComplete }) {
         </div>
         <div className="absolute top-7 right-7 text-[11px] text-[#5e6773] text-right tabular-nums space-y-0.5">
           <div className="tracking-[0.1em] uppercase">Prototype</div>
-          <div>Sample data</div>
+          <div>{tag}</div>
         </div>
 
         {/* brand — large, authoritative */}
@@ -89,7 +95,7 @@ export default function SplashScreen({ onComplete }) {
           className="text-[12px] text-[#5e6773] mb-14 tracking-[0.02em] text-center max-w-md leading-relaxed"
         >
           A dashboard prototype for open-source intelligence.<br/>
-          <span className="text-[#3e4753]">Everything shown is made-up sample data.</span>
+          <span className="text-[#3e4753]">{line}</span>
         </motion.div>
 
         {/* progress bar */}
