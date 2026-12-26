@@ -22,6 +22,11 @@ logger = logging.getLogger(__name__)
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 
 
+# Google retires model names, so this one can be changed without editing code.
+def gemini_model() -> str:
+    return os.environ.get("GEMINI_MODEL", "").strip() or "gemini-3.5-flash-lite"
+
+
 # Browser origins allowed to call the API. CORS_ORIGINS (comma separated)
 # replaces the local development default.
 def cors_origins() -> List[str]:
@@ -70,28 +75,21 @@ class IntelGenerateResponse(BaseModel):
     body: List[str]
     rationale: List[str]
     extended_rationale: List[str]
-    historical_analogs: List[str]
     model: str
     generated_at: datetime
 
 
-SENTINEL_SYSTEM_PROMPT = """You are SENTINEL, an internal intelligence-assistance system used by analysts to summarise multi-source anomaly signals. You DO NOT predict wars, conflicts, or specific actor intent. You ONLY describe:
-- shifts in collective attention,
-- multi-source signal clustering,
-- statistical deviation from baselines,
-- corroboration across collection disciplines (ISR, naval, aircraft, media, cyber, economic),
-- historical analog patterns at a meta level.
+SENTINEL_SYSTEM_PROMPT = """You are SENTINEL, a tool that summarises attention signals for analysts. You DO NOT predict wars, conflicts, or specific actor intent. You only describe what the given signals show.
 
-Tone: concise, professional, slightly mysterious, intelligence-grade. Never alarmist.
-Always frame outputs as anomaly detection / attention analysis / signal aggregation — never as prediction of kinetic events.
-Use specific numbers from the input. Keep it grounded.
+The input is sample data made up for a prototype. State only what the input says. Do not invent statistics, past events, comparisons, time windows or sources that are not in the input. If the input does not support a statement, leave it out.
+
+Tone: concise and plain. Never alarmist.
 
 Output a strict JSON object with these keys:
-- headline: 1 sentence (<=180 chars), opens with the most striking signal pattern.
-- body: 3 short bullet strings (max ~30 words each), each describing a distinct multi-source signal correlation.
-- rationale: 3 short bullets (max ~14 words each) explaining why confidence is at this level.
-- extended_rationale: 4 bullets (max ~22 words each) giving deeper methodology — independent disciplines, signal coherence, deviation magnitudes, what would lower confidence.
-- historical_analogs: 3 bullets (max ~22 words each) describing meta-pattern analogs (no naming real specific events). Phrasing like "Pattern matches 7 of last 9 similar surveillance-clustering episodes".
+- headline: 1 sentence (<=180 chars), opens with the strongest signal in the input.
+- body: 3 short strings (max ~30 words each), each about one signal or a combination of them.
+- rationale: 3 short strings (max ~14 words each) on what in the input supports the confidence figure.
+- extended_rationale: up to 4 strings (max ~22 words each) on which inputs agree, which disagree and what is missing.
 
 Return ONLY the JSON. No commentary."""
 
@@ -118,33 +116,30 @@ Produce the JSON summary now."""
 
 
 def _fallback_summary(req: IntelGenerateRequest) -> IntelGenerateResponse:
-    delta_phrase = f"{req.delta_pct:+.1f}% over 24h"
+    """Fixed text for when no model is available. It repeats the input and claims nothing else."""
+    strongest = max(req.sources, key=lambda s: s.value, default=None)
     return IntelGenerateResponse(
         hotspot_id=req.hotspot_id,
         headline=(
-            f"Composite attention index over {req.region} elevated to {req.attention_score:.1f} ({delta_phrase}); "
-            "multi-discipline signal clustering exceeds baseline."
+            f"Attention score for {req.region} is {req.attention_score:.1f} "
+            f"({req.delta_pct:+.1f}% over 24h), from sample data."
         ),
         body=[
-            f"Cross-domain correlation across {len(req.sources)} disciplines is statistically coherent — independent corroboration reduces single-source bias.",
-            f"Attention-flow magnitude trails observable signals by an estimated 60–90 minutes, consistent with prior clustering episodes.",
-            f"Tagged anomaly types ({', '.join(req.tags[:3]) if req.tags else 'n/a'}) align with the dominant signal mix, suggesting structural — not transient — behaviour.",
+            f"Signal sources listed for this region: {len(req.sources)}.",
+            f"Highest reading: {strongest.name} at {int(strongest.value)}{strongest.unit or ''}."
+            if strongest
+            else "No source readings were given.",
+            f"Tags: {', '.join(req.tags)}." if req.tags else "No tags were given.",
         ],
         rationale=[
-            "Multi-source agreement across independent disciplines",
-            "Deviation from baseline exceeds 2.5σ",
-            "Pattern persistence across the 24h window",
+            f"Confidence is {int(req.confidence * 100)}%, as supplied with the sample data",
+            "Written from a fixed template, not by a model",
+            "Not checked against any live source",
         ],
         extended_rationale=[
-            "Independence across collection disciplines materially reduces single-source confirmation bias in composite scoring.",
-            "Signal coherence (cross-correlation > 0.7) is sustained, not episodic, over the observation window.",
-            "Deviation magnitude vs trailing 30-day baseline is in the upper tail of historical distribution.",
-            "Confidence would be lowered by reduced source diversity or noise-dominated media velocity decoupling from observables.",
-        ],
-        historical_analogs=[
-            "Pattern matches 7 of last 9 similar multi-discipline clustering episodes in regional dataset.",
-            "Lead-lag profile (media trailing observables) is characteristic of structural posture shifts.",
-            "Persistence > 24h with rising slope is the rarer envelope (≈18% of comparable episodes).",
+            "This text is a fixed template filled in with the sample figures.",
+            "No past record is available, so no comparison is made.",
+            "Treat it as a layout example, not as an assessment.",
         ],
         model="static-fallback",
         generated_at=datetime.now(timezone.utc),
@@ -164,7 +159,8 @@ async def generate_intel_summary(req: IntelGenerateRequest):
         import requests as _requests
         import json as _json
 
-        url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
+        model = gemini_model()
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
         headers = {"Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY}
         payload = {
             "systemInstruction": {
@@ -203,20 +199,22 @@ async def generate_intel_summary(req: IntelGenerateRequest):
 
         parsed = _json.loads(text)
 
-        def _take(key: str, default):
-            v = parsed.get(key, default)
-            if isinstance(v, list):
-                return [str(x).strip() for x in v if str(x).strip()]
-            return v
+        def _lines(key: str) -> List[str]:
+            value = parsed.get(key)
+            return [str(x).strip() for x in value if str(x).strip()] if isinstance(value, list) else []
 
+        headline = str(parsed.get("headline", "")).strip()
+        if not headline:
+            raise ValueError("model reply had no headline")
+
+        # Parts the model left out stay empty: template text must not appear as model output.
         return IntelGenerateResponse(
             hotspot_id=req.hotspot_id,
-            headline=str(parsed.get("headline", "")).strip() or _fallback_summary(req).headline,
-            body=_take("body", []) or _fallback_summary(req).body,
-            rationale=_take("rationale", []) or _fallback_summary(req).rationale,
-            extended_rationale=_take("extended_rationale", []) or _fallback_summary(req).extended_rationale,
-            historical_analogs=_take("historical_analogs", []) or _fallback_summary(req).historical_analogs,
-            model="gemini-2.5-flash",
+            headline=headline,
+            body=_lines("body"),
+            rationale=_lines("rationale"),
+            extended_rationale=_lines("extended_rationale"),
+            model=model,
             generated_at=datetime.now(timezone.utc),
         )
     except Exception as e:
