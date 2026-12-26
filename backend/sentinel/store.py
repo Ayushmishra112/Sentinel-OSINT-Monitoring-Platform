@@ -133,9 +133,10 @@ class Store:
     def save_mentions(self, mentions):
         self._upsert(mentions_table, [dict(m, at=_naive(m["at"])) for m in mentions])
 
-    def mentions(self, since):
+    def mentions(self, since, limit=None):
         t = mentions_table
-        return self._rows(select(t).where(t.c.at >= _naive(since)).order_by(t.c.at, t.c.url))
+        query = select(t).where(t.c.at >= _naive(since)).order_by(t.c.at.desc(), t.c.url)
+        return self._rows(query.limit(limit) if limit else query)
 
     # small values: cursors, alert states, daily counters, cached summaries
     def get_state(self, key, default=None):

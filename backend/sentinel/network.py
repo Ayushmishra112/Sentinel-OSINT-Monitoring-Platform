@@ -4,6 +4,7 @@ import hashlib
 import json
 from collections import Counter, defaultdict
 from itertools import combinations
+from math import ceil
 from pathlib import Path
 
 SAMPLE = Path(__file__).resolve().parent / "sample"
@@ -64,22 +65,38 @@ def build_network(articles, limit=MAX_NODES, min_shared=MIN_SHARED, link_limit=M
         return min(company[key], key=lambda d: (-company[key][d], d)) if company[key] else None
 
     ranked = sorted((k for k, n in seen.items() if n >= min_shared and domain_for(k)), key=lambda k: (-seen[k], k))
-    keep = set(ranked[:limit])
+    ranked = ranked[:limit]
 
-    shared = defaultdict(list)
-    for article, m in zip(articles, mentions):
-        for a, b in combinations(sorted(k for k in m if k in keep), 2):
-            shared[(a, b)].append(article["url"])
-    shared = {pair: urls for pair, urls in shared.items() if len(urls) >= min_shared}
+    # Pairs are counted as numbers first; addresses are collected only for the links kept.
+    order = sorted(ranked)
+    number = {key: i for i, key in enumerate(order)}
+    size = len(order)
+
+    def pairs(m):
+        return (a * size + b for a, b in combinations(sorted(number[k] for k in m if k in number), 2))
+
+    together = Counter()
+    for m in mentions:
+        together.update(pairs(m))
 
     degree = Counter()
-    for a, b in shared:
-        degree[a] += 1
-        degree[b] += 1
+    for pair, count in together.items():
+        if count >= min_shared:
+            degree[order[pair // size]] += 1
+            degree[order[pair % size]] += 1
+    strongest = sorted((p for p, n in together.items() if n >= min_shared), key=lambda p: (-together[p], p))[:link_limit]
+    del together
+
+    shared = {pair: [] for pair in strongest}
+    for article, m in zip(articles, mentions):
+        for pair in pairs(m):
+            urls = shared.get(pair)
+            if urls is not None and len(urls) < 3:
+                urls.append(article["url"])
 
     colors = {d["id"]: d for d in domains()}
     members = defaultdict(list)
-    for key in ranked[:limit]:
+    for key in ranked:
         if degree[key]:
             members[domain_for(key)].append(key)
 
@@ -87,8 +104,9 @@ def build_network(articles, limit=MAX_NODES, min_shared=MIN_SHARED, link_limit=M
     ids = {}
     for domain, keys in members.items():
         keys.sort(key=lambda k: (-degree[k], k))
+        hubs = min(HUBS_PER_DOMAIN, ceil(len(keys) / 10))  # about one in ten
         for position, key in enumerate(keys):
-            hub = position < HUBS_PER_DOMAIN
+            hub = position < hubs
             ids[key] = _id(*key)
             nodes.append({
                 "id": ids[key], "name": key[1], "domain": domain, "isAnchor": hub,
@@ -98,9 +116,8 @@ def build_network(articles, limit=MAX_NODES, min_shared=MIN_SHARED, link_limit=M
 
     domain_by_id = {n["id"]: n["domain"] for n in nodes}
     links, evidence = [], {}
-    strongest = sorted(shared.items(), key=lambda pair: (-len(pair[1]), pair[0]))[:link_limit]
-    for (a, b), urls in sorted(strongest):
-        source, target = sorted((ids[a], ids[b]))
+    for pair, urls in sorted(shared.items()):
+        source, target = sorted((ids[order[pair // size]], ids[order[pair % size]]))
         links.append({"source": source, "target": target, "intra": domain_by_id[source] == domain_by_id[target]})
-        evidence[f"{source}|{target}"] = urls[:3]
+        evidence[f"{source}|{target}"] = urls
     return {"domains": domains(), "nodes": nodes, "links": links, "evidence": evidence}

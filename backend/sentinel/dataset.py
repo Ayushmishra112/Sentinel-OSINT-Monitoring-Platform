@@ -12,6 +12,7 @@ from .status import sources
 SAMPLE = Path(__file__).resolve().parent / "sample"
 HOUR = timedelta(hours=1)
 DAY = timedelta(days=1)
+NETWORK_ARTICLES = 40000  # the newest ones; keeps the network quick to build on a small server
 FAMILIES = {"news": ("gdelt_news", "News"), "heat": ("firms", "Heat"), "flights": ("opensky", "Flights"), "internet": ("radar", "Internet")}
 EVENTS = {"quake": "Earthquakes", "disaster": "Disasters", "report": "Reports", "conflict": "Conflict", "outage": "Outages"}
 LEVEL_COLORS = {"CRITICAL": "#c47866", "ELEVATED": "#9ab4ce", "GUARDED": "#7a8595", "NORMAL": "#7c92a8", "UNKNOWN": "#5e6773"}
@@ -124,10 +125,20 @@ def temporal(store, settings, now):
             for when, value in series.get("news", {}).items():
                 total[when] = total.get(when, 0) + value
 
+        def raised(when):
+            """The region furthest above its own usual level, if any is above it."""
+            best, most = None, 0
+            for r in REGIONS:
+                values = by_region[r.id].get("news", {})
+                usual, spread = scoring.baseline(values, when)
+                if usual is not None and (values.get(when, 0) - usual) / spread > most:
+                    best, most = r.name, (values.get(when, 0) - usual) / spread
+            return best
+
         series_points = []
         for when in points:
             usual, spread = scoring.baseline(total, when)
-            series_points.append({"label": stamp(when), "score": total.get(when, 0), "baseline": usual, "spread": spread, "confidence": None})
+            series_points.append({"label": stamp(when), "score": total.get(when, 0), "baseline": usual, "spread": spread, "confidence": None, "region": raised(when)})
 
         found = {}
         for family, (_, name) in FAMILIES.items():
@@ -156,7 +167,7 @@ def graph(store, settings, now):
     """The signal network with its evidence. The evidence is served link by link."""
     if not settings.live:
         return dict(sample("network"), evidence={})
-    return build_network(store.mentions(since=now - timedelta(days=7)))
+    return build_network(store.mentions(since=now - timedelta(days=7), limit=NETWORK_ARTICLES))
 
 
 def network(store, settings, now):

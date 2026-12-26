@@ -156,3 +156,13 @@ def test_simultaneous_requests_pay_for_one_summary():
     [t.start() for t in threads]
     [t.join() for t in threads]
     assert len(calls) == 1
+
+
+def test_each_point_names_the_region_furthest_above_its_own_usual():
+    store = make_store()
+    now = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
+    # Ukraine always has far more news; only the Red Sea jumps, two hours ago
+    store.save_counts("gdelt_news", [("ukraine", now - timedelta(hours=i), 500.0 + i % 3) for i in range(1, 24 * 10)])
+    store.save_counts("gdelt_news", [("red-sea", now - timedelta(hours=i), 90.0 if i == 2 else 10.0 + i % 3) for i in range(1, 24 * 10)])
+    series = client({"DATA_MODE": "live"}, store).get("/api/temporal").json()["ranges"]["24h"]["series"]
+    assert series[-2]["region"] == "Red Sea"

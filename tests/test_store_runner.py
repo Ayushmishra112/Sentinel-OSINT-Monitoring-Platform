@@ -73,3 +73,9 @@ def test_old_rows_are_removed(store):
     assert len(store.counts("s", "red-sea", since=NOW - timedelta(days=400))) == 1
     assert len(store.mentions(since=NOW - timedelta(days=400))) == 1
     assert store.run_count("s") == 1
+
+
+def test_only_the_newest_mentions_are_read_when_there_are_too_many(store):
+    store.save_mentions([{"url": f"https://m/{i}", "at": NOW - timedelta(hours=i), "entities": []} for i in range(5)])
+    rows = store.mentions(since=NOW - timedelta(days=1), limit=2)
+    assert sorted(r["url"] for r in rows) == ["https://m/0", "https://m/1"]

@@ -101,3 +101,9 @@ def test_links_are_capped_to_the_strongest():
     ids = {n["name"]: n["id"] for n in graph["nodes"]}
     assert len(graph["links"]) == 20
     assert any({l["source"], l["target"]} == {ids["Maersk"], ids["T0"]} for l in graph["links"])
+
+
+def test_small_groups_get_few_hubs():
+    themes = [(f"T{i}", "theme", "cyber") for i in range(16)]
+    graph = build_network([article("https://x/1", *themes), article("https://x/2", *themes)])
+    assert sum(n["isAnchor"] for n in graph["nodes"]) == 2
