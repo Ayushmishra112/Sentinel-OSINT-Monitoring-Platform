@@ -69,6 +69,7 @@ export default function HotspotDetail({ hotspotId, layout, onClose }) {
       .then((data) => {
         if (myKey !== requestKeyRef.current) return;
         setIntel(data);
+        setLlmError(!data);
       })
       .catch((err) => {
         if (myKey !== requestKeyRef.current) return;
@@ -359,7 +360,7 @@ export default function HotspotDetail({ hotspotId, layout, onClose }) {
         open={rationaleOpen}
         onClose={() => setRationaleOpen(false)}
         hotspot={hotspot}
-        intel={intel ? { ...intel, model: intel.model } : null}
+        intel={intel}
       />
     </>
   );
