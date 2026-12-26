@@ -28,6 +28,14 @@ db = client[os.environ["DB_NAME"]]
 # LLM key
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 
+# Browser origins allowed to call the API. CORS_ORIGINS (comma separated)
+# replaces the local development default.
+def cors_origins() -> List[str]:
+    configured = os.environ.get("CORS_ORIGINS", "")
+    origins = [o.strip().rstrip("/") for o in configured.split(",") if o.strip()]
+    return origins or ["http://localhost:3000", "http://127.0.0.1:3000"]
+
+
 # Create the main app without a prefix
 app = FastAPI()
 
@@ -265,8 +273,8 @@ app.include_router(api_router)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_credentials=True,
-    allow_origins=os.environ.get("CORS_ORIGINS", "*").split(","),
+    allow_credentials=False,  # no cookies or auth headers are used
+    allow_origins=cors_origins(),
     allow_methods=["*"],
     allow_headers=["*"],
 )
