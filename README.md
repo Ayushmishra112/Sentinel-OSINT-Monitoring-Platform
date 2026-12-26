@@ -31,16 +31,17 @@ You need Python 3, Node.js and Yarn 1.
 
 ### 1. Backend
 
-Create `backend/.env`:
+The backend needs no configuration and no database. To change its defaults, create `backend/.env`:
 
 ```dotenv
-MONGO_URL=mongodb://localhost:27017
-DB_NAME=sentinel
-# Optional: turns on AI summaries
+# Turns on AI summaries
 GEMINI_API_KEY=
+# Web addresses allowed to call the API, comma separated.
+# Default: http://localhost:3000 and http://127.0.0.1:3000
+CORS_ORIGINS=
 ```
 
-Both MongoDB settings must be present for the server to start, but the dashboard works without a running database. Only the `/api/status` routes use it.
+If the frontend is served from any other address, including a deployed one, add that address to `CORS_ORIGINS`.
 
 ```bash
 cd backend
@@ -60,7 +61,7 @@ yarn install
 yarn start
 ```
 
-Open `http://localhost:3000`. The globe needs an internet connection to load its map images.
+Open `http://localhost:3000`.
 
 To use a backend at another address, set `REACT_APP_BACKEND_URL` in `frontend/.env`.
 
