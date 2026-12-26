@@ -2,6 +2,8 @@
 
 A hackathon prototype of an open-source intelligence (OSINT) dashboard. It shows how signals from satellites, aircraft, shipping, news and communications could be combined to highlight regions drawing unusual attention.
 
+**[Open the live demo](https://sentinel-osint-monitoring-platform.vercel.app)**
+
 > **All hotspots, scores and events are made-up sample data.** Sentinel is not connected to live intelligence sources and does not predict conflicts.
 
 ![Signal Network view: sample signals grouped into 12 threat domains](docs/screenshot.png)
