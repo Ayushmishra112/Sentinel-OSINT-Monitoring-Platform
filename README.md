@@ -65,7 +65,7 @@ Open `http://localhost:3000`. In development the app looks for the backend at `h
    ```
 
    The first run reads the last nine days of news, which is enough to score each region. It takes a few minutes.
-3. For the full 90 days of history, run this once. Expect about half an hour and 20 GB of downloads:
+3. For the full 90 days of history, run this once. Expect about half an hour and 36 GB of downloads:
 
    ```bash
    python -m sentinel.collect --only gdelt_news,gdelt_gkg --backfill 90
@@ -90,6 +90,8 @@ Open `http://localhost:3000`. In development the app looks for the backend at `h
 A source with an empty setting shows **Not set up** and is never called. Several sources do not allow commercial use: read [their terms](docs/sources.md) before you publish.
 
 News is read from GDELT's 15-minute files. `NEWS_FROM=api` uses GDELT's search API instead, which covers translated news but is rate limited.
+
+Spikes from the first 90 days of real data were [checked by hand](docs/spike-check.md).
 
 > **Only the GDELT file collectors have run against live data.** The USGS collector is tested on recorded replies. The others, and GDELT's search API, are tested on replies written to each service's documented format. Check the Sources tab after your first run and fix any source marked **Failing**.
 
