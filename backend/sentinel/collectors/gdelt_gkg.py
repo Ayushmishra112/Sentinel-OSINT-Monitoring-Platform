@@ -11,6 +11,19 @@ from .base import Collector, Result
 CATCH_UP = 8  # files: two hours; anything older is not worth a long first pass
 WEEK = 7  # days the network looks back over, and so the most a backfill reads
 PER_ARTICLE = 20
+# GDELT records the word used ("Russian"), so a country and its people would be two signals
+COUNTRY = {
+    "America": "United States", "American": "United States", "Americans": "United States", "Australian": "Australia",
+    "Belarusian": "Belarus", "British": "United Kingdom", "Canadian": "Canada", "Chinese": "China", "Danish": "Denmark",
+    "Djiboutian": "Djibouti", "Egyptian": "Egypt", "Eritrean": "Eritrea", "Filipino": "Philippines", "Finnish": "Finland",
+    "French": "France", "German": "Germany", "Greek": "Greece", "Indian": "India", "Indonesian": "Indonesia",
+    "Iranian": "Iran", "Iraqi": "Iraq", "Israeli": "Israel", "Italian": "Italy", "Japanese": "Japan", "Korean": "Korea",
+    "Lebanese": "Lebanon", "Malaysian": "Malaysia", "Mexican": "Mexico", "Norwegian": "Norway", "Pakistani": "Pakistan",
+    "Philippine": "Philippines", "Polish": "Poland", "Romanian": "Romania", "Russian": "Russia", "Russians": "Russia",
+    "Saudi": "Saudi Arabia", "Spanish": "Spain", "Sudanese": "Sudan", "Swedish": "Sweden", "Syrian": "Syria",
+    "Taiwanese": "Taiwan", "Thai": "Thailand", "Turkish": "Turkey", "Ukrainian": "Ukraine", "Ukrainians": "Ukraine",
+    "Vietnamese": "Vietnam", "Yemeni": "Yemen",
+}
 
 
 def _names(cell):
@@ -29,7 +42,7 @@ def _article(cells):
     for name in _names(cells[files.ORGANISATIONS]):
         entities[("organisation", name)] = None
     for name, _, _ in places:
-        entities[("place", name)] = None
+        entities[("place", COUNTRY.get(name, name))] = None
     listed = [{"type": kind, "name": name, "domain": domain} for (kind, name), domain in entities.items() if name]
     return {"url": cells[files.LINK], "at": files.when(cells), "entities": listed[:PER_ARTICLE]}
 

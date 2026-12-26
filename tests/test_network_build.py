@@ -140,3 +140,44 @@ def test_files_published_since_the_last_run_are_all_read(fake_http, store):
 def test_a_file_gdelt_never_published_is_skipped(fake_http, store):
     result, asked = _gkg_run(fake_http, store, missing=("20261226110000",))
     assert len(asked) == 4 and len(result.mentions) == 3
+
+
+def test_theme_codes_are_matched_by_whole_words():
+    assert domain_of_theme("POLITICAL_TURMOIL") == "political"  # not energy for the "oil" in turmoil
+    assert domain_of_theme("WB_470_BUSINESS_CLIMATE") == "economic"
+    assert domain_of_theme("ENV_NATURALGAS") == "energy"
+    assert domain_of_theme("ECON_OILPRICE") == "energy"
+
+
+@pytest.mark.parametrize("code", ["TAX_FNCACT_LEADER", "TAX_MILITARY_TITLE_OFFICER", "CRISISLEX_C03_WELLBEING_HEALTH", "EPU_POLICY_GOVERNMENT", "MEDIA_MSM", "LEADER", "GENERAL_GOVERNMENT", "TAX_ETHNICITY_RUSSIAN"])
+def test_tags_that_are_not_topics_are_left_out(code):
+    assert domain_of_theme(code) is None
+
+
+def test_theme_names_read_as_words():
+    from sentinel.network import theme_name
+
+    assert theme_name("WB_135_TRANSPORT") == "Transport"
+    assert theme_name("ENV_OIL") == "Oil"
+    assert theme_name("TAX_WEAPONS_ARTILLERY") == "Artillery"
+    assert theme_name("MARITIME_INCIDENT_SELF_IDENTIFIED") == "Maritime incident"
+    assert theme_name("MEDIA_SOCIAL") == "Social media"
+    assert theme_name("ENV_CLIMATECHANGE") == "Climate change"
+
+
+def test_a_country_and_the_word_for_its_people_are_one_signal(fake_http, store):
+    result = fetch(fake_http, store, [row("https://a.example/1", ["MILITARY"], ["Org"], [RED_SEA_PLACE, ("Russian", 60.0, 100.0), ("Russia", 60.0, 100.0), ("American", 39.0, -98.0)])])
+    places = [e["name"] for e in result.mentions[0]["entities"] if e["type"] == "place"]
+    assert places.count("Russia") == 1 and "United States" in places and "Russian" not in places
+
+
+def test_a_signal_takes_the_domain_it_is_unusually_linked_to():
+    common = ("Election", "theme", "political")
+    rare = ("Maritime incident", "theme", "maritime")
+    org = ("Port Authority", "organisation", None)
+    background = [article(f"https://b/{i}", common) for i in range(40)]
+    together = [article(f"https://t/{i}", org, common, rare) for i in range(3)]
+    elsewhere = [article(f"https://e/{i}", org, common) for i in range(2)]
+    graph = build_network(background + together + elsewhere)
+    domain = {n["name"]: n["domain"] for n in graph["nodes"]}
+    assert domain["Port Authority"] == "maritime"  # political tags are everywhere; maritime ones are not

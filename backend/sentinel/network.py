@@ -2,6 +2,7 @@
 articles mentioned both things; it says nothing more than that."""
 import hashlib
 import json
+import re
 from collections import Counter, defaultdict
 from itertools import combinations
 from math import ceil
@@ -13,30 +14,41 @@ MAX_NODES = 1500
 HUBS_PER_DOMAIN = 8
 MAX_LINKS = 4000
 
-# first match wins; each pattern is a part of a GDELT theme code
+# First match wins. Each pattern must start a word of the GDELT theme code.
 THEME_RULES = (
     ("CYBER", "cyber"), ("HACK", "cyber"),
     ("MARITIME", "maritime"), ("PIRACY", "maritime"), ("SHIPPING", "maritime"), ("NAVAL", "maritime"),
     ("SATELLITE", "space"), ("SPACE", "space"),
     ("PROPAGANDA", "infowar"), ("DISINFORMATION", "infowar"), ("CENSORSHIP", "infowar"), ("MEDIA_", "infowar"),
     ("PANDEMIC", "health"), ("DISEASE", "health"), ("HEALTH", "health"), ("EPIDEMIC", "health"),
-    ("OIL", "energy"), ("ENERGY", "energy"), ("GAS", "energy"), ("NUCLEAR", "energy"),
+    ("OIL", "energy"), ("ENERGY", "energy"), ("GAS", "energy"), ("NATURALGAS", "energy"), ("NUCLEAR", "energy"),
+    ("BUSINESS", "economic"),  # "business climate" is not the weather
     ("CLIMATE", "climate"), ("NATURAL_DISASTER", "climate"), ("ENV_", "climate"),
     ("INFRASTRUCTURE", "critinf"), ("POWER_OUTAGE", "critinf"), ("TRANSPORT", "critinf"),
     ("MILITARY", "military"), ("ARMEDCONFLICT", "military"), ("WEAPON", "military"),
     ("NEGOTIAT", "diplomat"), ("DIPLOMA", "diplomat"), ("PEACE", "diplomat"),
-    ("SANCTION", "economic"), ("ECON_", "economic"), ("TRADE", "economic"),
-    ("PROTEST", "political"), ("ELECTION", "political"), ("GOVERNMENT", "political"), ("LEADER", "political"),
+    ("SANCTION", "economic"), ("ECON", "economic"), ("TRADE", "economic"),
+    ("PROTEST", "political"), ("ELECTION", "political"), ("GOVERNMENT", "political"), ("POLITICAL", "political"),
 )
+# Job titles, ethnicities, research word lists and tags found on nearly everything.
+NOT_TOPICS = re.compile(r"^(TAX_FNCACT|TAX_MILITARY_TITLE|TAX_ETHNICITY|TAX_WORLD|CRISISLEX|EPU_|UNGP_|USPEC_|MEDIA_MSM|LEADER$|GENERAL_GOVERNMENT$)")
+CODE_PREFIX = re.compile(r"^(WB_\d+_|TAX_WEAPONS_|TAX_|ENV_|ECON_|SOC_)")
+RENAMED = {"MEDIA_SOCIAL": "Social media", "ENV_CLIMATECHANGE": "Climate change"}
 
 
 def domain_of_theme(theme):
-    return next((domain for part, domain in THEME_RULES if part in theme), None)
+    if NOT_TOPICS.search(theme):
+        return None
+    return next((domain for part, domain in THEME_RULES if re.search(r"(?:^|_)" + part, theme)), None)
 
 
 def theme_name(theme):
-    words = theme.replace("WB_", "").split("_")
-    return " ".join(w for w in words if not w.isdigit()).capitalize()
+    if theme in RENAMED:
+        return RENAMED[theme]
+    text = theme.replace("_SELF_IDENTIFIED", "")
+    while CODE_PREFIX.search(text):
+        text = CODE_PREFIX.sub("", text, count=1)
+    return " ".join(w for w in text.split("_") if not w.isdigit()).capitalize()
 
 
 def domains():
@@ -53,16 +65,23 @@ def build_network(articles, limit=MAX_NODES, min_shared=MIN_SHARED, link_limit=M
     themed = {}
     company = defaultdict(Counter)  # which domains each thing appears alongside
     for m in mentions:
-        present = [d for d in m.values() if d]
+        present = {d for d in m.values() if d}
         for key, domain in m.items():
             if domain:
                 themed[key] = domain
             company[key].update(present)
 
+    usual = Counter(d for m in mentions for d in {d for d in m.values() if d})  # articles per domain
+
     def domain_for(key):
         if key in themed:
             return themed[key]
-        return min(company[key], key=lambda d: (-company[key][d], d)) if company[key] else None
+        near = company[key]
+        if not near:
+            return None
+        # of the domains in at least a fifth of its articles, the one it keeps more than most
+        often = [d for d in near if near[d] >= max(2, seen[key] / 5)] or list(near)
+        return min(often, key=lambda d: (-near[d] / usual[d], -near[d], d))
 
     ranked = sorted((k for k, n in seen.items() if n >= min_shared and domain_for(k)), key=lambda k: (-seen[k], k))
     ranked = ranked[:limit]
