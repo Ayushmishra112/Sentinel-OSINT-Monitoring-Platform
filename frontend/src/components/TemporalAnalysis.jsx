@@ -120,7 +120,7 @@ export default function TemporalAnalysis() {
           Anomaly score vs baseline
         </SectionLabel>
         <div className="h-[260px]">
-          <ResponsiveContainer width="100%" height="100%">
+          <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 1, height: 1 }}>
             <AreaChart data={range.data} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
               <defs>
                 <linearGradient id="score-grad" x1="0" y1="0" x2="0" y2="1">
@@ -143,7 +143,7 @@ export default function TemporalAnalysis() {
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.03 }}>
           <SectionLabel>Confidence trend</SectionLabel>
           <div className="h-[180px]">
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 1, height: 1 }}>
               <LineChart data={range.data} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
                 <CartesianGrid stroke="rgba(221,227,234,0.04)" vertical={false} />
                 <XAxis dataKey="label" tick={{ fill: 'rgba(221,227,234,0.4)', fontSize: 10 }} axisLine={false} tickLine={false} />
@@ -169,7 +169,7 @@ export default function TemporalAnalysis() {
             Source mix · 24h
           </SectionLabel>
           <div className="h-[180px]">
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 1, height: 1 }}>
               <BarChart data={SOURCE_MIX} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
                 <CartesianGrid stroke="rgba(221,227,234,0.04)" vertical={false} />
                 <XAxis dataKey="label" tick={{ fill: 'rgba(221,227,234,0.4)', fontSize: 9 }} axisLine={false} tickLine={false} interval={2} />

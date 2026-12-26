@@ -278,7 +278,7 @@ export default function HotspotDetail({ hotspotId, layout, onClose }) {
             <div className="px-6 pt-5 pb-5 border-b border-[rgba(221,227,234,0.06)]">
               <SectionLabel>Attention trace · 16h</SectionLabel>
               <div className="h-[140px] -mx-1">
-                <ResponsiveContainer width="100%" height="100%">
+                <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 1, height: 1 }}>
                   <AreaChart data={chartData} margin={{ top: 6, right: 4, left: 4, bottom: 0 }}>
                     <defs>
                       <linearGradient id={`g-score-${hotspot.id}`} x1="0" y1="0" x2="0" y2="1">
