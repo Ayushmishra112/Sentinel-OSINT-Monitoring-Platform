@@ -1,0 +1,44 @@
+# Database, API and collectors together:  docker compose up --build
+# Settings come from backend/.env (see backend/env.example) when that file exists.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: sentinel
+      POSTGRES_USER: sentinel
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD to any password for the local database}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sentinel"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    env_file:
+      - path: ./backend/.env
+        required: false
+    environment: &settings
+      DATABASE_URL: postgresql+psycopg://sentinel:${DB_PASSWORD}@db:5432/sentinel
+      DATA_MODE: ${DATA_MODE:-live}
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  collector:
+    build: ./backend
+    command: ["python", "-m", "sentinel.collect", "--every", "300"]
+    env_file:
+      - path: ./backend/.env
+        required: false
+    environment: *settings
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:
