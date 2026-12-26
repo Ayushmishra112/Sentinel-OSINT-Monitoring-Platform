@@ -1,0 +1,90 @@
+"""The HTTP API. Nothing here accepts figures from the browser."""
+import time
+from collections import defaultdict, deque
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
+from starlette.middleware.cors import CORSMiddleware
+
+from . import dataset, summaries
+from .regions import region_by_id
+from .status import sources
+
+NETWORK_CACHE_SECONDS = 300
+
+
+def create_app(settings, store, llm=None) -> FastAPI:
+    app = FastAPI(title="Sentinel")
+    api = APIRouter(prefix="/api")
+    call = llm or (lambda prompt: summaries.call_gemini(settings, prompt))
+    recent = defaultdict(deque)  # caller -> times of their requests in the last minute
+    built = {"at": 0.0, "graph": None}
+
+    def now():
+        return datetime.now(timezone.utc)
+
+    def graph():
+        if built["graph"] is None or time.monotonic() - built["at"] > NETWORK_CACHE_SECONDS:
+            built.update(at=time.monotonic(), graph=dataset.graph(store, settings, now()))
+        return built["graph"]
+
+    @app.middleware("http")
+    async def rate_limit(request: Request, next_step):
+        if request.method != "OPTIONS" and request.url.path.startswith("/api"):
+            seen = recent[request.client.host if request.client else "?"]
+            moment = time.monotonic()
+            while seen and moment - seen[0] > 60:
+                seen.popleft()
+            if len(seen) >= settings.rate_limit_per_minute:
+                return JSONResponse({"detail": "Too many requests. Try again in a minute."}, status_code=429)
+            seen.append(moment)
+            if len(recent) > 10000:  # forget idle callers
+                for caller in [c for c, times in recent.items() if not times or moment - times[-1] > 60]:
+                    del recent[caller]
+        return await next_step(request)
+
+    @api.get("/")
+    def root():
+        return {"message": "Sentinel API", "mode": "live" if settings.live else "sample"}
+
+    @api.get("/dashboard")
+    def dashboard():
+        return dataset.dashboard(store, settings, now())
+
+    @api.get("/temporal")
+    def temporal():
+        return dataset.temporal(store, settings, now())
+
+    @api.get("/network")
+    def network():
+        g = graph()
+        return {"domains": g.get("domains") or dataset.domains(), "nodes": g["nodes"], "links": g["links"]}
+
+    @api.get("/network/link")
+    def link(a: str, b: str):
+        source, target = sorted((a, b))
+        return {"articles": graph().get("evidence", {}).get(f"{source}|{target}", [])}
+
+    @api.get("/status")
+    def status():
+        return {"mode": "live" if settings.live else "sample", "sources": sources(store, settings, now())}
+
+    @api.post("/regions/{region_id}/summary")
+    def summary(region_id: str):
+        region = region_by_id(region_id)
+        if not region:
+            raise HTTPException(404, "unknown region")
+        items = dataset.evidence(store, settings, region, now())
+        written, reason = summaries.summarise(store, settings, region, items, call, now())
+        return {"summary": written, "reason": reason, "evidence": written["items"] if written else items}
+
+    app.include_router(api)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_credentials=False,  # no cookies or auth headers are used
+        allow_origins=settings.allowed_origins(),
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+    return app
