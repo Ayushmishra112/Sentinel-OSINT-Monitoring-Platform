@@ -1,16 +1,31 @@
 import asyncio
-import os
+import importlib.util
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
-# Test the default even if backend/.env sets origins: load_dotenv does not override.
-os.environ["CORS_ORIGINS"] = ""
+import pytest
+
+SERVER = Path(__file__).resolve().parents[1] / "backend" / "server.py"
+sys.path.insert(0, str(SERVER.parent))
 
 import server  # noqa: E402
 
 
-def preflight(origin):
+@pytest.fixture
+def default_app(monkeypatch):
+    """A fresh copy of the app built with no configured origins.
+
+    The app reads CORS_ORIGINS when it is imported, possibly from backend/.env or
+    by an earlier test. An empty value here wins: load_dotenv does not override.
+    """
+    monkeypatch.setenv("CORS_ORIGINS", "")
+    spec = importlib.util.spec_from_file_location("server_with_default_cors", SERVER)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.app
+
+
+def preflight(app, origin):
     """Send a CORS preflight straight to the ASGI app and return the response headers."""
     scope = {
         "type": "http",
@@ -37,19 +52,19 @@ def preflight(origin):
     async def send(message):
         sent.append(message)
 
-    asyncio.run(server.app(scope, receive, send))
+    asyncio.run(app(scope, receive, send))
     start = next(m for m in sent if m["type"] == "http.response.start")
     return {k.decode(): v.decode() for k, v in start["headers"]}
 
 
-def test_local_frontend_is_allowed_without_credentials():
-    headers = preflight("http://localhost:3000")
+def test_local_frontend_is_allowed_without_credentials(default_app):
+    headers = preflight(default_app, "http://localhost:3000")
     assert headers["access-control-allow-origin"] == "http://localhost:3000"
     assert "access-control-allow-credentials" not in headers
 
 
-def test_other_origins_are_refused():
-    assert "access-control-allow-origin" not in preflight("https://evil.example")
+def test_other_origins_are_refused(default_app):
+    assert "access-control-allow-origin" not in preflight(default_app, "https://evil.example")
 
 
 def test_cors_origins_setting_replaces_the_default(monkeypatch):
