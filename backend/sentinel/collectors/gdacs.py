@@ -1,0 +1,37 @@
+"""Disaster alerts from GDACS. No key needed."""
+from datetime import datetime, timedelta, timezone
+
+from ..regions import region_at
+from .base import BadReply, Collector, Result
+
+URL = "https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH"
+
+
+def fetch(ctx):
+    reply = ctx.http.get_json(URL, params={"eventlist": "EQ;TC;FL;VO;DR;WF", "fromdate": (ctx.now - timedelta(days=7)).strftime("%Y-%m-%d"), "todate": ctx.now.strftime("%Y-%m-%d")})
+    if not isinstance(reply, dict) or "features" not in reply:
+        raise BadReply("GDACS reply was not in the expected form")
+    result = Result()
+    for feature in reply["features"]:
+        props, coords = feature.get("properties") or {}, (feature.get("geometry") or {}).get("coordinates") or []
+        if len(coords) < 2 or not isinstance(coords[0], (int, float)):
+            continue
+        region = region_at(coords[1], coords[0])
+        if not region:
+            continue
+        try:
+            when = datetime.fromisoformat(str(props.get("fromdate"))[:19]).replace(tzinfo=timezone.utc)
+        except ValueError:
+            continue
+        link = props.get("url")
+        result.items.append({"external_id": f"{props.get('eventtype')}-{props.get('eventid')}", "region": region.id, "kind": "disaster",
+                             "title": props.get("name") or props.get("htmldescription") or "Disaster alert",
+                             "url": link.get("report") if isinstance(link, dict) else link, "occurred_at": when, "value": None,
+                             "meta": {"alert": props.get("alertlevel")}})
+    return result
+
+
+COLLECTOR = Collector(
+    name="gdacs", label="GDACS disaster alerts", family="hazard", requires=(), every_minutes=60,
+    credit="GDACS (UN and European Commission)", url="https://www.gdacs.org/", licence="Free data; check the terms of use", fetch=fetch,
+)
