@@ -192,6 +192,10 @@ export default function SignalNetwork() {
   }, [selected, connected, hovered]);
 
   const paintNode = useCallback((node, ctx, globalScale) => {
+    // Right after a mode switch the canvas can paint before the simulation has
+    // placed the nodes, and createRadialGradient throws on undefined positions.
+    if (!Number.isFinite(node.x) || !Number.isFinite(node.y)) return;
+
     const dom = DOMAIN_MAP[node.domain];
     const isFocused = !connected || connected.has(node.id);
     const isHighlightedDomain = !focusDomain || focusDomain === node.domain;
