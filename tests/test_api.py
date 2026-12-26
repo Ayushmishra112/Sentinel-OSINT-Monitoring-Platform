@@ -185,3 +185,30 @@ def test_time_points_say_when_they_start():
     ranges = client({"DATA_MODE": "live"}, seeded()).get("/api/temporal").json()["ranges"]
     assert ranges["24h"]["stepHours"] == 1 and ranges["7d"]["stepHours"] == 24
     assert datetime.fromisoformat(ranges["24h"]["series"][0]["at"]).minute == 0
+
+
+def test_an_absurd_date_is_refused_rather_than_crashing():
+    api = client({"DATA_MODE": "live"})
+    for start in ("9999-12-31T23:00:00+00:00", "0001-01-01T00:00:00+05:00"):
+        assert api.get("/api/articles", params={"region": "Red Sea", "start": start, "hours": 24}).status_code == 422
+
+
+def test_simultaneous_requests_build_the_network_once(monkeypatch):
+    import threading
+    import time
+
+    from sentinel import dataset
+
+    builds = []
+
+    def slow(store, settings, now):
+        builds.append(1)
+        time.sleep(0.2)
+        return {"domains": [], "nodes": [], "links": [], "evidence": {}}
+
+    monkeypatch.setattr(dataset, "graph", slow)
+    api = client({"DATA_MODE": "live"})
+    threads = [threading.Thread(target=lambda: api.get("/api/network")) for _ in range(4)]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    assert len(builds) == 1

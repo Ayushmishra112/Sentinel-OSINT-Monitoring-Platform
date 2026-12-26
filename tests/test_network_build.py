@@ -107,3 +107,36 @@ def test_small_groups_get_few_hubs():
     themes = [(f"T{i}", "theme", "cyber") for i in range(16)]
     graph = build_network([article("https://x/1", *themes), article("https://x/2", *themes)])
     assert sum(n["isAnchor"] for n in graph["nodes"]) == 2
+
+
+def _gkg_run(fake_http, store, missing=()):
+    """Latest file is 11:30; the last one read was 10:30."""
+    store.set_state("gkg_last", "http://data.gdeltproject.org/gdeltv2/20261226103000.gkg.csv.zip")
+    asked = []
+
+    def reply(url, **kwargs):
+        asked.append(url[-28:-12])
+        if any(stamp in url for stamp in missing):
+            import requests
+
+            response = requests.Response()
+            response.status_code = 404
+            raise requests.HTTPError(response=response)
+        return zipped(row(f"https://a.example/{len(asked)}", ["MILITARY"], ["Org"], [RED_SEA_PLACE]))
+
+    listing = "1 a http://data.gdeltproject.org/gdeltv2/20261226113000.gkg.csv.zip\n"
+    http = fake_http({"lastupdate.txt": listing, "gkg.csv.zip": reply})
+    result = gdelt_gkg.COLLECTOR.fetch(Context(settings=Settings.from_env({}), http=http, now=NOW, store=store, backfill_days=0))
+    return result, asked
+
+
+def test_files_published_since_the_last_run_are_all_read(fake_http, store):
+    result, asked = _gkg_run(fake_http, store)
+    assert [a[-14:] for a in asked] == ["20261226104500", "20261226110000", "20261226111500", "20261226113000"]
+    assert len(result.mentions) == 4
+    assert store.get_state("gkg_last").endswith("20261226113000.gkg.csv.zip")
+
+
+def test_a_file_gdelt_never_published_is_skipped(fake_http, store):
+    result, asked = _gkg_run(fake_http, store, missing=("20261226110000",))
+    assert len(asked) == 4 and len(result.mentions) == 3

@@ -1,4 +1,5 @@
 """The HTTP API. Nothing here accepts figures from the browser."""
+import threading
 import time
 from collections import defaultdict, deque
 from datetime import datetime, timezone
@@ -20,14 +21,16 @@ def create_app(settings, store, llm=None) -> FastAPI:
     call = llm or (lambda prompt: summaries.call_gemini(settings, prompt))
     recent = defaultdict(deque)  # caller -> times of their requests in the last minute
     built = {"at": 0.0, "graph": None}
+    building = threading.Lock()  # a build is heavy: one at a time, and the rest use its result
 
     def now():
         return datetime.now(timezone.utc)
 
     def graph():
-        if built["graph"] is None or time.monotonic() - built["at"] > NETWORK_CACHE_SECONDS:
-            built.update(at=time.monotonic(), graph=dataset.graph(store, settings, now()))
-        return built["graph"]
+        with building:
+            if built["graph"] is None or time.monotonic() - built["at"] > NETWORK_CACHE_SECONDS:
+                built.update(at=time.monotonic(), graph=dataset.graph(store, settings, now()))
+            return built["graph"]
 
     @app.middleware("http")
     async def rate_limit(request: Request, next_step):
@@ -71,6 +74,8 @@ def create_app(settings, store, llm=None) -> FastAPI:
         found = next((r for r in REGIONS if region in (r.id, r.name)), None)
         if not found:
             raise HTTPException(404, "unknown region")
+        if not 2000 <= start.year <= 2100:
+            raise HTTPException(422, "start is out of range")
         if start.tzinfo is None:
             start = start.replace(tzinfo=timezone.utc)
         return {"articles": dataset.articles(store, found, start, hours)}
