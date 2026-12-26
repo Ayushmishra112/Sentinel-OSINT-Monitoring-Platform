@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { AreaChart, Area, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, ReferenceLine } from 'recharts';
 import { HOTSPOTS } from '../data/hotspots';
 import { INTEL_SUMMARIES } from '../data/intelSummaries';
-import { generateIntelSummary } from '../lib/intelApi';
+import { generateIntelSummary, cachedIntel } from '../lib/intelApi';
 import RationaleModal from './RationaleModal';
 import useBookmarks from '../hooks/useBookmarks';
 
@@ -59,11 +59,12 @@ export default function HotspotDetail({ hotspotId, layout, onClose }) {
   const { has: isBookmarked, toggle: toggleBookmark } = useBookmarks();
 
   useEffect(() => {
-    setIntel(null);
-    setLlmError(false);
-    if (!hotspot) return;
     const myKey = ++requestKeyRef.current;
-    setLoading(true);
+    const cached = hotspot ? cachedIntel(hotspot.id) : undefined;
+    setIntel(cached || null);
+    setLlmError(false);
+    setLoading(Boolean(hotspot) && !cached);
+    if (!hotspot || cached) return;
     const recentEvents = (hotspot.timeline || []).slice(0, 4).map((e) => e.label);
     generateIntelSummary(hotspot, recentEvents)
       .then((data) => {
