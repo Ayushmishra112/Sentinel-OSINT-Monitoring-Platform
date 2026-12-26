@@ -13,7 +13,7 @@ A hackathon prototype of an open-source intelligence (OSINT) dashboard. It shows
 - **Global View:** a 3D globe with five sample hotspots. Select one to see its attention score, signal sources and event timeline.
 - **Signal Network:** 1,500 sample signals across 12 domains, as a star map you can zoom, drag and search, or a 3D explorer. Select a star to see what it links to.
 - **Temporal Analysis:** anomaly trends over 24 hours, 7 days or 30 days, what rose at each spike, and a breakdown by region and source.
-- **AI summaries:** Gemini can write a short summary for each hotspot, with the reasoning behind its confidence level. Without an API key, you see a prewritten summary.
+- **AI summaries:** Gemini can write a short summary of each hotspot's sample figures. Without an API key, you see a prewritten summary.
 - **Bookmarks:** save hotspots in your browser to return to later.
 
 ## Tech stack
@@ -23,7 +23,7 @@ A hackathon prototype of an open-source intelligence (OSINT) dashboard. It shows
 | Frontend | React, Tailwind CSS, Framer Motion |
 | Visualisation | react-globe.gl, react-force-graph, Recharts |
 | Backend | FastAPI |
-| AI summaries | Gemini 2.5 Flash |
+| AI summaries | Gemini 3.5 Flash-Lite |
 
 ## Run locally
 
@@ -36,6 +36,8 @@ The backend needs no configuration and no database. To change its defaults, crea
 ```dotenv
 # Turns on AI summaries
 GEMINI_API_KEY=
+# Optional. Default: gemini-3.5-flash-lite. Change it when Google retires a model.
+GEMINI_MODEL=
 # Web addresses allowed to call the API, comma separated.
 # Default: http://localhost:3000 and http://127.0.0.1:3000
 CORS_ORIGINS=
