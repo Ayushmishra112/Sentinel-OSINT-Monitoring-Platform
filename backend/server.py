@@ -192,8 +192,8 @@ async def generate_intel_summary(req: IntelGenerateRequest):
         import requests as _requests
         import json as _json
 
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={GEMINI_API_KEY}"
-        headers = {"Content-Type": "application/json"}
+        url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
+        headers = {"Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY}
         payload = {
             "systemInstruction": {
                 "parts": [
@@ -248,7 +248,15 @@ async def generate_intel_summary(req: IntelGenerateRequest):
             generated_at=datetime.now(timezone.utc),
         )
     except Exception as e:
-        logger.exception(f"LLM intel generation failed for {req.hotspot_id}: {e}")
+        # Log the error type and HTTP status only: exception text and tracebacks
+        # can carry request details, including the API key.
+        status = getattr(getattr(e, "response", None), "status_code", None)
+        logger.error(
+            "LLM intel generation failed for %r: %s (HTTP status %s)",
+            req.hotspot_id,
+            type(e).__name__,
+            status or "n/a",
+        )
         return _fallback_summary(req)
 
 
