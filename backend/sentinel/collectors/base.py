@@ -39,8 +39,12 @@ class Collector:
     fetch: Callable
 
 
+TRIES = 4
+BUSY = (429, 500, 502, 503, 504)  # worth asking again; other refusals are not
+
+
 class Http:
-    """requests with timeouts and a minimum gap between calls to the same host."""
+    """requests with timeouts, retries and a minimum gap between calls to the same host."""
 
     MIN_GAP = {"api.gdeltproject.org": 6.0, "api.reliefweb.int": 1.0, "firms.modaps.eosdis.nasa.gov": 1.0}
 
@@ -56,12 +60,21 @@ class Http:
         wait = self.MIN_GAP.get(host, 0) - (time.monotonic() - self.last.get(host, -1e9))
         if wait > 0:
             time.sleep(wait)
-        for attempt in range(1, 4):
-            response = self.session.request(method, url, timeout=60, **kwargs)
+        import requests
+
+        for attempt in range(1, TRIES + 1):
+            last = attempt == TRIES
+            try:
+                response = self.session.request(method, url, timeout=60, **kwargs)
+            except (requests.ConnectionError, requests.Timeout, requests.exceptions.ChunkedEncodingError):
+                if last:
+                    raise
+                time.sleep(2 * attempt)  # a dropped connection: try again shortly
+                continue
             self.last[host] = time.monotonic()
-            if response.status_code != 429 or attempt == 3:
+            if last or response.status_code not in BUSY:
                 break
-            time.sleep(15 * attempt)  # asked to slow down
+            time.sleep((15 if response.status_code == 429 else 2) * attempt)  # 429: asked to slow down
         response.raise_for_status()
         return response
 

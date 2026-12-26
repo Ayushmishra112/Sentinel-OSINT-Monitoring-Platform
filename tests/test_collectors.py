@@ -181,3 +181,53 @@ def test_usgs_reads_a_recorded_reply(fake_http):
     [quake] = result.items  # the two Californian ones are outside every region
     assert quake["region"] == "red-sea" and quake["value"] == 6.2
     assert quake["title"].endswith("Axum, Ethiopia") and quake["url"].startswith("https://earthquake.usgs.gov/")
+
+
+def _answers(monkeypatch, *outcomes):
+    import requests
+
+    from sentinel.collectors import base
+
+    outcomes, pauses, asked = list(outcomes), [], []
+
+    def answer(method, url, **kwargs):
+        asked.append(method)
+        outcome = outcomes.pop(0)
+        if isinstance(outcome, Exception):
+            raise outcome
+        response = requests.Response()
+        response.status_code = outcome
+        response._content = b"data"
+        return response
+
+    monkeypatch.setattr(base.time, "sleep", pauses.append)
+    http = base.Http()
+    monkeypatch.setattr(http.session, "request", answer)
+    return http, asked, pauses
+
+
+def test_a_download_that_is_cut_off_is_tried_again(monkeypatch):
+    import requests
+
+    http, asked, pauses = _answers(monkeypatch, requests.exceptions.ChunkedEncodingError("cut"), 503, 200)
+    assert http.get_bytes("https://example.org/f.zip") == b"data"
+    assert len(asked) == 3 and len(pauses) == 2
+
+
+def test_it_gives_up_after_a_few_tries(monkeypatch):
+    import requests
+
+    http, asked, _ = _answers(monkeypatch, *[requests.ConnectionError("down")] * 9)
+    with pytest.raises(requests.ConnectionError):
+        http.get_bytes("https://example.org/f.zip")
+    assert len(asked) == 4
+
+
+def test_a_refusal_or_a_missing_file_is_not_asked_for_twice(monkeypatch):
+    import requests
+
+    for status in (401, 404):
+        http, asked, _ = _answers(monkeypatch, status, 200)
+        with pytest.raises(requests.HTTPError):
+            http.get_bytes("https://example.org/f.zip")
+        assert len(asked) == 1
