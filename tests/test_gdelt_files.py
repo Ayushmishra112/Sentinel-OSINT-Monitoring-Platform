@@ -103,7 +103,9 @@ def test_files_that_were_never_published_are_skipped(fake_http, store):
             return not_found()
         if stamp.startswith("2026122610"):
             return not_found()
-        return zipped(row("https://a.example/1", "One story"))
+        if stamp.startswith("2026122611"):
+            return zipped(row("https://a.example/1", "One story"))
+        return zipped(row("https://o.example/1", "Elsewhere", place="Ohio"))
 
     run(fake_http, store, files)
     at = NOW.replace(hour=11, minute=0)
@@ -191,3 +193,38 @@ def test_reads_real_rows_from_gdelt(fake_http, store):
     found = gdelt_gkg.COLLECTOR.fetch(Context(settings=Settings.from_env({}), http=http, now=NOW, store=store, backfill_days=None))
     names = {e["name"] for a in found.mentions for e in a["entities"]}
     assert "Russian Defense Ministry" in names and "Poland" in names
+
+
+def _hours(by_stamp):
+    """Files by 'DDHHMM'; every other file holds nothing for any region."""
+    return lambda stamp: zipped(*by_stamp.get(stamp[6:12], [row("https://o.example/1", "Elsewhere", place="Ohio")]))
+
+
+def test_a_syndicated_story_with_each_papers_name_on_it_counts_once(fake_http, store):
+    copies = [row(f"https://{i}.example/1", f"Inside the Red Sea village that never sleeps | {paper}", outlet=f"{i}.example")
+              for i, paper in enumerate(["Katherine Times", "Bendigo Advertiser", "Oberon Review"])]
+    run(fake_http, store, _hours({"260900": copies[:2], "261100": copies[2:]}))
+    assert sum(hourly(store).values()) == 1  # two hours apart, still one story
+
+
+def test_the_same_story_counts_again_a_day_later(fake_http, store):
+    story = [row("https://a.example/1", "Red Sea shipping halted after attack")]
+    run(fake_http, store, _hours({"250900": story, "261000": story}), backfill_days=2)
+    assert sum(hourly(store).values()) == 2
+
+
+def test_counted_stories_are_remembered_between_runs(fake_http, store):
+    story = [row("https://a.example/1", "Red Sea shipping halted after attack")]
+    run(fake_http, store, _hours({"260900": story}), latest="1 a http://x/gdeltv2/20261226094500.gkg.csv.zip\n")
+    run(fake_http, store, _hours({"261100": story}), backfill_days=None)
+    assert sum(hourly(store).values()) == 1
+
+
+def test_different_stories_with_dashes_stay_apart(fake_http, store):
+    run(fake_http, store, _hours({"261100": [row("https://a.example/1", "Red Sea - Saudi talks"), row("https://a.example/2", "Red Sea - Egypt talks")]}))
+    assert sum(hourly(store).values()) == 2
+
+
+def test_a_band_is_not_the_arctic():
+    assert not region_by_id("arctic-zone").named_in("Arctic Monkeys announce a tour")
+    assert region_by_id("arctic-zone").named_in("Arctic Monkeys play Svalbard")

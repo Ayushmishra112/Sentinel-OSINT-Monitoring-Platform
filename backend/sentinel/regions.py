@@ -15,9 +15,12 @@ class Region:
     news_query: str
     countries: Tuple[Tuple[str, str, str], ...]  # ISO2, ISO3, name
     keywords: Tuple[str, ...]  # words that place an article in the region
+    not_these: Tuple[str, ...] = ()  # names that contain a keyword and mean something else
 
     def named_in(self, text: str) -> bool:
         # a word may continue ("Ukrainian") but not start mid-word ("Antarctic" is not "Arctic")
+        for name in self.not_these:
+            text = re.sub(re.escape(name), " ", text, flags=re.IGNORECASE)
         return any(re.search(r"(?<![A-Za-z])" + re.escape(word), text, re.IGNORECASE) for word in self.keywords)
 
     def contains(self, lat: float, lng: float) -> bool:
@@ -35,7 +38,8 @@ REGIONS = (
     Region("red-sea", "Red Sea", "Middle East / Maritime", 17.0, 39.5, (32.0, 12.0, 45.0, 30.0),
            '("Red Sea" OR "Bab el-Mandeb")', (("YE", "YEM", "Yemen"), ("ER", "ERI", "Eritrea"), ("DJ", "DJI", "Djibouti"), ("SD", "SDN", "Sudan")), ("Red Sea", "Bab el Mandeb", "Bab el-Mandeb", "Bab-el-Mandeb")),
     Region("arctic-zone", "Arctic Zone", "High North", 78.0, 20.0, (-30.0, 66.0, 60.0, 85.0),
-           '(Arctic OR Svalbard OR "Barents Sea")', (("SJ", "SJM", "Svalbard and Jan Mayen"),), ("Arctic", "Svalbard", "Barents Sea")),
+           '(Arctic OR Svalbard OR "Barents Sea")', (("SJ", "SJM", "Svalbard and Jan Mayen"),), ("Arctic", "Svalbard", "Barents Sea"),
+           not_these=("Arctic Monkeys",)),
 )
 
 

@@ -45,7 +45,15 @@ def _hourly(reply):
 
 
 def _key(text):
+    """The same for copies of a story: papers often add their own name after a bar or dash."""
+    parts = re.split(r"\s+[|\-\u2013\u2014]\s+", text)
+    if len(parts) > 1 and len(parts[-1].split()) <= 5 and len(" ".join(parts[:-1]).split()) >= 5:
+        text = " ".join(parts[:-1])
     return re.sub(r"\W+", "", text).lower()
+
+
+def _mark(key):
+    return hashlib.sha1(key.encode()).hexdigest()[:12]
 
 
 def _story(region, key, title, link, outlet, at):
@@ -108,14 +116,31 @@ def _headlines(region, stories):
 
 
 def _from_files(ctx):
+    # what has been counted in the last day, so that a story spread over hours counts once
+    seen = ctx.store.get_state("news_seen") or {r.id: {} for r in REGIONS}
+
     def save(done):
         counts, items = [], []
         for hour, stories in done:
+            stamp = int(hour.timestamp() // 3600)
             for region in REGIONS:
-                counts.append((region.id, hour, len(stories[region.id])))
-                items.extend(_headlines(region, stories[region.id].values()))
+                before = seen.setdefault(region.id, {})
+                new = {}
+                for key, story in stories[region.id].items():
+                    mark = _mark(key)
+                    if not 0 <= stamp - before.get(mark, -999) < 24:
+                        new[key] = story
+                    before[mark] = stamp
+                counts.append((region.id, hour, len(new)))
+                items.extend(_headlines(region, new.values()))
+        if done:
+            newest = int(done[-1][0].timestamp() // 3600)
+            for marks in seen.values():
+                for mark in [m for m, stamp in marks.items() if newest - stamp >= 24]:
+                    del marks[mark]
         ctx.store.save_counts("gdelt_news", counts)
         ctx.store.save_items("gdelt_news", items)
+        ctx.store.set_state("news_seen", seen)
 
     wanted = _wanted(ctx)
     with ThreadPoolExecutor(max_workers=8) as pool:
