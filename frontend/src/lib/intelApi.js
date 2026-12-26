@@ -42,5 +42,8 @@ async function requestSummary(hotspot, recentEvents) {
     recent_events: recentEvents,
   };
   const { data } = await axios.post(`${API}/intel/generate`, payload, { timeout: 25000 });
-  return data.model === 'static-fallback' ? null : data;
+  // Anything without a headline and a model name (say, an HTML page from a static
+  // host with no backend) is not a summary either.
+  const isSummary = Boolean(data?.headline && data?.model) && data.model !== 'static-fallback';
+  return isSummary ? data : null;
 }

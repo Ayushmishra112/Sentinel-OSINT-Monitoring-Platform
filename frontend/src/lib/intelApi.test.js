@@ -61,3 +61,10 @@ describe('session cache', () => {
     expect(axios.post).toHaveBeenCalledTimes(2);
   });
 });
+
+it('treats a 200 that is not a summary as no result, and does not cache it', async () => {
+  axios.post.mockReset();
+  axios.post.mockResolvedValue({ data: '<!doctype html><title>app</title>' });
+  await expect(generateIntelSummary({ ...hotspot, id: 'html' })).resolves.toBeNull();
+  expect(cachedIntel('html')).toBeUndefined();
+});
