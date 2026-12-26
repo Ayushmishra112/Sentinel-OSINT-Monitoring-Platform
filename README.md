@@ -64,14 +64,20 @@ Open `http://localhost:3000`. In development the app looks for the backend at `h
    python -m sentinel.collect --every 300
    ```
 
-   The first run fetches 90 days of news history. Expect several minutes, because GDELT asks for one request every few seconds.
-3. Restart the backend.
+   The first run reads the last nine days of news, which is enough to score each region. It takes a few minutes.
+3. For the full 90 days of history, run this once. Expect about half an hour and 20 GB of downloads:
+
+   ```bash
+   python -m sentinel.collect --only gdelt_news,gdelt_gkg --backfill 90
+   ```
+
+4. Restart the backend.
 
 ### Sources
 
 | Source | Gives | What you need |
 | --- | --- | --- |
-| [GDELT](https://www.gdeltproject.org/) | News volume, headlines, network links | Nothing |
+| [GDELT](https://www.gdeltproject.org/) | English-language news volume, headlines, network links | Nothing |
 | [USGS](https://earthquake.usgs.gov/) | Earthquakes | Nothing |
 | [GDACS](https://www.gdacs.org/) | Disaster alerts | Nothing |
 | [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov/) | Heat detections | `FIRMS_MAP_KEY` (free) |
@@ -81,9 +87,11 @@ Open `http://localhost:3000`. In development the app looks for the backend at `h
 | [OpenSky](https://opensky-network.org/) | Aircraft counts | `OPENSKY_CLIENT_ID`, `OPENSKY_CLIENT_SECRET` (ask permission first) |
 | Gemini | Summaries | `GEMINI_API_KEY` (paid per use) |
 
-A source with an empty setting shows **Not set up** and is never called. Read each source's terms before you publish: several do not allow commercial use.
+A source with an empty setting shows **Not set up** and is never called. Several sources do not allow commercial use: read [their terms](docs/sources.md) before you publish.
 
-> **The collectors have not yet run against the live services.** Their tests use replies written to each service's documented format. Check the Sources tab after your first run and fix any source marked **Failing**.
+News is read from GDELT's 15-minute files. `NEWS_FROM=api` uses GDELT's search API instead, which covers translated news but is rate limited.
+
+> **Only the GDELT file collectors have run against live data.** The USGS collector is tested on recorded replies. The others, and GDELT's search API, are tested on replies written to each service's documented format. Check the Sources tab after your first run and fix any source marked **Failing**.
 
 ## Put it online
 
