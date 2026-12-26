@@ -5,6 +5,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from . import scoring
+from .collectors import ALL
 from .network import build_network, domains
 from .regions import REGIONS
 from .status import sources
@@ -181,6 +182,9 @@ def network(store, settings, now):
     return {"domains": built.get("domains") or domains(), "nodes": built["nodes"], "links": built["links"]}
 
 
+LABELS = {c.name: c.label for c in ALL}
+
+
 def evidence(store, settings, region, now):
     """Numbered items a summary may cite. ACLED's text is left out: its licence restricts AI use."""
     if not settings.live:
@@ -188,5 +192,6 @@ def evidence(store, settings, region, now):
         rows = [(e["label"], None, "Sample data", e["t"]) for e in hotspot["timeline"]]
     else:
         items = [i for i in store.items(region=region.id, since=now - timedelta(days=3), limit=80) if i["source"] != "acled"]
-        rows = [(i["title"], i["url"], i["source"], _ago(i["occurred_at"], now)) for i in items[:20]]
+        # the outlet for an article, otherwise the service the item came from
+        rows = [(i["title"], i["url"], (i["meta"] or {}).get("outlet") or LABELS.get(i["source"], i["source"]), _ago(i["occurred_at"], now)) for i in items[:20]]
     return [{"n": n, "title": title, "url": url, "source": source, "at": at} for n, (title, url, source, at) in enumerate(rows, 1)]

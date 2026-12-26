@@ -7,6 +7,7 @@ export const MIN_ZOOM = 0.15;
 export const MAX_ZOOM = 12;
 const GOLDEN_ANGLE = 2.39996;
 const MIN_RADIUS = 65; // a cluster of a few signals still needs room around it
+const SAMPLE_TIE = 13; // the most links between two clusters that the pull was tuned for
 
 function random(seed) {
   let state = seed;
@@ -30,6 +31,8 @@ function placeGalaxies(nodes, links, domains) {
     return { id, count, radius: Math.max(MIN_RADIUS, 6 + 0.011 * count ** 1.9), x: Math.cos(angle) * 700 * wobble, y: Math.sin(angle) * 420 * wobble };
   });
   const byId = new Map(galaxies.map((g) => [g.id, g]));
+  // real news links clusters hundreds of times over: keep the ties' proportions, not their size
+  const strength = 0.0017 * Math.min(1, SAMPLE_TIE / Math.max(1, ...pairs.map((p) => p.count)));
   // pushes overlapping clusters apart
   const spaceOut = () => galaxies.forEach((a, i) => galaxies.slice(i + 1).forEach((b) => {
     const d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
@@ -42,11 +45,11 @@ function placeGalaxies(nodes, links, domains) {
     b.y += (b.y - a.y) * push;
   }));
   for (let step = 0; step < 600; step += 1) {
-    pairs.filter((p) => p.count >= 6).forEach((p) => {
+    pairs.filter((p) => p.count * strength >= 0.0017 * 6).forEach((p) => {
       const a = byId.get(p.a);
       const b = byId.get(p.b);
       const d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-      const pull = ((d - (a.radius + b.radius) * 0.98) / d) * 0.0017 * p.count;
+      const pull = ((d - (a.radius + b.radius) * 0.98) / d) * strength * p.count;
       a.x += (b.x - a.x) * pull;
       a.y += (b.y - a.y) * pull;
       b.x -= (b.x - a.x) * pull;

@@ -59,9 +59,10 @@ def moved(values, at):
 
 
 def corroboration(series_by_family, at):
-    """The share of independent sources that moved in the last 24 hours."""
+    """The share of independent sources that moved in the last 24 hours. None unless at
+    least two kinds of source can say: one cannot confirm itself."""
     answers = [m for m in (moved(v, at) for v in series_by_family.values()) if m is not None]
-    return round(sum(answers) / len(answers), 2) if answers else None
+    return round(sum(answers) / len(answers), 2) if len(answers) > 1 else None
 
 
 def level(score, corroborated):

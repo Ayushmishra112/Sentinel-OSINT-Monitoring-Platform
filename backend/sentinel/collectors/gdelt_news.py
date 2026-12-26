@@ -44,6 +44,16 @@ def _hourly(reply):
     return totals
 
 
+def _repaired(title):
+    """Some pages are UTF-8 read as Windows-1252 ("China\u00e2\u20ac\u2122s"). Undo it where it works cleanly."""
+    if "\u00e2\u20ac" not in title and "\u00c3" not in title:
+        return title
+    try:
+        return title.encode("cp1252").decode("utf-8")
+    except UnicodeError:
+        return title
+
+
 def _key(text):
     """The same for copies of a story: papers often add their own name after a bar or dash."""
     parts = re.split(r"\s+[|\-\u2013\u2014]\s+", text)
@@ -66,7 +76,7 @@ def _story(region, key, title, link, outlet, at):
 def _matched(cells):
     """An article and the regions it names, in its places or its headline."""
     found = TITLE.search(cells[files.EXTRAS])
-    title = html.unescape(found.group(1)).strip()[:300] if found else ""
+    title = _repaired(html.unescape(found.group(1)).strip())[:300] if found else ""
     text = f"{title} | {cells[files.PLACES]}"  # the places cell holds their full names
     named = [r for r in REGIONS if r.named_in(text)] if ANY_REGION.search(text) else []
     return (named, title, cells[files.LINK], cells[files.OUTLET], files.when(cells)) if named else None

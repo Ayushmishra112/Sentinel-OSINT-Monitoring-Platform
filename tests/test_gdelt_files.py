@@ -228,3 +228,10 @@ def test_different_stories_with_dashes_stay_apart(fake_http, store):
 def test_a_band_is_not_the_arctic():
     assert not region_by_id("arctic-zone").named_in("Arctic Monkeys announce a tour")
     assert region_by_id("arctic-zone").named_in("Arctic Monkeys play Svalbard")
+
+
+def test_headlines_garbled_by_a_publisher_are_repaired(fake_http, store):
+    garbled = "Red Sea carriers weigh China\u00e2\u20ac\u2122s offer"  # UTF-8 read as Windows-1252
+    fine = "Red Sea: le d\u00e9troit r\u00e9ouvre \u00e0 la navigation"
+    run(fake_http, store, _hours({"261100": [row("https://a.example/1", garbled), row("https://a.example/2", fine)]}))
+    assert sorted(i["title"] for i in store.items(region="red-sea")) == sorted(["Red Sea carriers weigh China\u2019s offer", fine])

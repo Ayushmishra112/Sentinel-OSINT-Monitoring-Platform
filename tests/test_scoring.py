@@ -57,3 +57,7 @@ def test_attention_level_comes_from_score_and_corroboration():
     assert scoring.level(85, 0.0) == "ELEVATED"
     assert scoring.level(97, 0.0) == "ELEVATED"  # one source alone is never critical
     assert scoring.level(97, 0.5) == "CRITICAL"
+
+
+def test_one_kind_of_source_cannot_corroborate_itself():
+    assert scoring.corroboration({"news": hours(30, spikes={1: 500.0})}, NOW) is None

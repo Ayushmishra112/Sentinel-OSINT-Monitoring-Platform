@@ -212,3 +212,12 @@ def test_simultaneous_requests_build_the_network_once(monkeypatch):
     [t.start() for t in threads]
     [t.join() for t in threads]
     assert len(builds) == 1
+
+
+def test_a_cited_item_names_its_outlet_not_the_collector():
+    store = make_store()
+    now = datetime.now(timezone.utc)
+    store.save_items("gdelt_news", [dict(external_id="n", region="red-sea", kind="news", title="t", url="https://a.example", occurred_at=now, value=None, meta={"outlet": "a.example"})])
+    store.save_items("usgs", [dict(external_id="q", region="red-sea", kind="quake", title="M 5", url="https://u", occurred_at=now - timedelta(hours=1), value=5.0, meta={})])
+    evidence = client({"DATA_MODE": "live"}, store).post("/api/regions/red-sea/summary").json()["evidence"]
+    assert [e["source"] for e in evidence] == ["a.example", "USGS earthquakes"]

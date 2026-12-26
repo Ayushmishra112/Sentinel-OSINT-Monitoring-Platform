@@ -112,3 +112,15 @@ describe('a few hundred signals or fewer', () => {
     galaxies.forEach((a, i) => galaxies.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(120)));
   });
 });
+
+describe('a network with very many links, as real news gives', () => {
+  const domains = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((id) => ({ id, label: id }));
+  const nodes = domains.flatMap((d) => Array.from({ length: 120 }, (_, i) => ({ id: `${d.id}${i}`, name: `${d.id}${i}`, domain: d.id, isAnchor: i < 8, val: 3 })));
+  // about 150 links between every pair of clusters
+  const links = nodes.flatMap((n, i) => [97, 131, 253, 389].map((step) => ({ source: n.id, target: nodes[(i + step) % nodes.length].id })));
+
+  it('still keeps the clusters apart', () => {
+    const { galaxies } = buildUniverse(nodes, links, domains);
+    galaxies.forEach((a, i) => galaxies.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan((a.radius + b.radius) * 0.9)));
+  });
+});

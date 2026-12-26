@@ -15,7 +15,7 @@ const METHOD = [
   ['Attention score', 'Where the last 24 hours of news volume ranks against the previous 90 days of the same region, from 0 to 100. It measures volume of coverage, not danger.'],
   ['Change over 24 hours', 'Articles in the last 24 hours against the 24 hours before.'],
   ['Spikes', 'An hour or day far above its usual level: the median of the same time over the previous 30 days, plus at least three times the usual swing.'],
-  ['Corroboration', 'The share of independent kinds of source (news, heat, flights, internet) that also rose. One source alone is weak evidence.'],
+  ['Corroboration', 'The share of independent kinds of source (news, heat, flights, internet) that also rose. A dash means fewer than two kinds are being collected, so nothing can confirm it.'],
   ['Attention level', 'Guarded from a score of 60, Elevated from 80, Critical from 95 when at least half of the sources agree.'],
   ['Signal network', 'Two things are linked when at least two articles in the past week mention both. A link says nothing about why.'],
   ['AI summaries', 'Written only from the listed items, with a citation for every statement. Statements without one are dropped. They can still be wrong: open the items. ACLED text is not sent to the model.'],
