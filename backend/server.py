@@ -103,7 +103,7 @@ def _build_user_prompt(req: IntelGenerateRequest) -> str:
     events_lines = "\n".join(f"  - {e}" for e in req.recent_events) if req.recent_events else "  (none provided)"
     return f"""Region: {req.region} ({req.region_descriptor or 'n/a'})
 Composite attention score: {req.attention_score:.1f}/100
-24h delta: +{req.delta_pct:.1f}%
+24h delta: {req.delta_pct:+.1f}%
 Confidence: {int(req.confidence * 100)}%
 Threat tier (analyst-assigned): {req.threat_tier}
 Tags: {', '.join(req.tags) if req.tags else '(none)'}
@@ -118,7 +118,7 @@ Produce the JSON summary now."""
 
 
 def _fallback_summary(req: IntelGenerateRequest) -> IntelGenerateResponse:
-    delta_phrase = f"+{req.delta_pct:.1f}% over 24h"
+    delta_phrase = f"{req.delta_pct:+.1f}% over 24h"
     return IntelGenerateResponse(
         hotspot_id=req.hotspot_id,
         headline=(

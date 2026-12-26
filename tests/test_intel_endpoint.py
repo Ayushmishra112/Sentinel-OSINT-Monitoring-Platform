@@ -65,3 +65,10 @@ def test_error_text_that_contains_the_key_is_not_logged(monkeypatch, caplog):
 
     assert FAKE_KEY not in caplog.text
     assert "ConnectionError" in caplog.text
+
+
+def test_negative_delta_has_a_single_sign():
+    request = make_request(delta_pct=-5)
+    for text in (server._fallback_summary(request).headline, server._build_user_prompt(request)):
+        assert "-5.0%" in text
+        assert "+-" not in text
