@@ -41,7 +41,7 @@ GEMINI_API_KEY=
 CORS_ORIGINS=
 ```
 
-If the frontend is served from any other address, including a deployed one, add that address to `CORS_ORIGINS`.
+If you serve the frontend from another address that is not the backend's own, such as a separate hosting service, add it to `CORS_ORIGINS`.
 
 ```bash
 cd backend
