@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { Suspense, lazy, useState, useCallback, useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import '@/App.css';
 
@@ -6,19 +6,39 @@ import SplashScreen from './components/SplashScreen';
 import TopNav from './components/TopNav';
 import LeftPanel from './components/LeftPanel';
 import RightPanel from './components/RightPanel';
-import GlobeView from './components/GlobeView';
-import SignalNetwork from './components/SignalNetwork';
-import TemporalAnalysis from './components/TemporalAnalysis';
-import HotspotDetail from './components/HotspotDetail';
 import AlertTicker from './components/AlertTicker';
 import { useDetailLayout } from './lib/layout';
+import { hasBooted, markBooted } from './lib/session';
+
+// The heavy views (three.js, force graphs, charts) are split out of the first load.
+const loadGlobeView = () => import('./components/GlobeView');
+const GlobeView = lazy(loadGlobeView);
+const HotspotDetail = lazy(() => import('./components/HotspotDetail'));
+const SignalNetwork = lazy(() => import('./components/SignalNetwork'));
+const TemporalAnalysis = lazy(() => import('./components/TemporalAnalysis'));
+
+const viewLoading = (
+  <div className="w-full h-full flex items-center justify-center text-[10px] text-[#5e6773] tracking-[0.1em] uppercase">
+    Loading view
+  </div>
+);
 
 function App() {
-  const [booted, setBooted] = useState(false);
+  const [booted, setBooted] = useState(hasBooted);
   const [tab, setTab] = useState('globe');
   const [selectedHotspot, setSelectedHotspot] = useState(null);
   const [focusKey, setFocusKey] = useState(0);
   const detail = useDetailLayout();
+
+  const finishBoot = useCallback(() => {
+    markBooted();
+    setBooted(true);
+  }, []);
+
+  // Fetch the first view while the splash is playing.
+  useEffect(() => {
+    loadGlobeView();
+  }, []);
 
   const handleSelect = useCallback((id) => {
     setSelectedHotspot(id);
@@ -49,7 +69,7 @@ function App() {
       }} />
 
       <AnimatePresence>
-        {!booted && <SplashScreen onComplete={() => setBooted(true)} />}
+        {!booted && <SplashScreen onComplete={finishBoot} />}
       </AnimatePresence>
 
       {booted && (
@@ -74,18 +94,22 @@ function App() {
               >
                 <LeftPanel />
                 <div className="flex-1 min-w-0 relative">
-                  <GlobeView
-                    selectedId={selectedHotspot}
-                    focusKey={focusKey}
-                    onSelect={handleSelect}
-                    coveredRight={selectedHotspot ? detail.inset : 0}
-                  />
+                  <Suspense fallback={viewLoading}>
+                    <GlobeView
+                      selectedId={selectedHotspot}
+                      focusKey={focusKey}
+                      onSelect={handleSelect}
+                      coveredRight={selectedHotspot ? detail.inset : 0}
+                    />
+                  </Suspense>
                 </div>
-                <HotspotDetail
-                  hotspotId={selectedHotspot}
-                  layout={detail}
-                  onClose={() => setSelectedHotspot(null)}
-                />
+                <Suspense fallback={null}>
+                  <HotspotDetail
+                    hotspotId={selectedHotspot}
+                    layout={detail}
+                    onClose={() => setSelectedHotspot(null)}
+                  />
+                </Suspense>
                 <RightPanel onSelect={handleSelect} selectedId={selectedHotspot} />
               </motion.div>
             )}
@@ -99,7 +123,9 @@ function App() {
                 transition={{ duration: 0.5 }}
                 className="flex-1 min-w-0"
               >
-                <SignalNetwork />
+                <Suspense fallback={viewLoading}>
+                  <SignalNetwork />
+                </Suspense>
               </motion.div>
             )}
 
@@ -112,7 +138,9 @@ function App() {
                 transition={{ duration: 0.5 }}
                 className="flex-1 min-w-0"
               >
-                <TemporalAnalysis />
+                <Suspense fallback={viewLoading}>
+                  <TemporalAnalysis />
+                </Suspense>
               </motion.div>
             )}
           </div>
