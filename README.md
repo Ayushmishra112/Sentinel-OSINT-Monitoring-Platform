@@ -1,1 +1,73 @@
-# Here are your Instructions
+# Sentinel: OSINT Monitoring Platform
+
+A hackathon prototype of an open-source intelligence (OSINT) dashboard. It shows how signals from satellites, aircraft, shipping, news and communications could be combined to highlight regions drawing unusual attention.
+
+**[Open the live demo](https://sentinel-osint-monitoring-platform.vercel.app)**
+
+> **All hotspots, scores and events are made-up sample data.** Sentinel is not connected to live intelligence sources and does not predict conflicts.
+
+![Signal Network view: sample signals grouped into 12 threat domains](docs/screenshot.png)
+
+## What you can explore
+
+- **Global View:** a 3D globe with five sample hotspots. Select one to see its attention score, signal sources and event timeline.
+- **Signal Network:** 1,500 sample signals across 12 domains, as a 2D map or 3D explorer. Select a node to see its connections.
+- **Temporal Analysis:** anomaly trends over 24 hours, 7 days or 30 days.
+- **AI summaries:** Gemini can write a short summary for each hotspot, with the reasoning behind its confidence level. Without an API key, you see a prewritten summary.
+- **Bookmarks:** save hotspots in your browser to return to later.
+
+## Tech stack
+
+| Part | Built with |
+| --- | --- |
+| Frontend | React, Tailwind CSS, Framer Motion |
+| Visualisation | react-globe.gl, react-force-graph, Recharts |
+| Backend | FastAPI |
+| AI summaries | Gemini 2.5 Flash |
+
+## Run locally
+
+You need Python 3, Node.js and Yarn 1.
+
+### 1. Backend
+
+Create `backend/.env`:
+
+```dotenv
+MONGO_URL=mongodb://localhost:27017
+DB_NAME=sentinel
+# Optional: turns on AI summaries
+GEMINI_API_KEY=
+```
+
+Both MongoDB settings must be present for the server to start, but the dashboard works without a running database. Only the `/api/status` routes use it.
+
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn server:app --reload --port 8000
+```
+
+### 2. Frontend
+
+In a second terminal:
+
+```bash
+cd frontend
+yarn install
+yarn start
+```
+
+Open `http://localhost:3000`. The globe needs an internet connection to load its map images.
+
+To use a backend at another address, set `REACT_APP_BACKEND_URL` in `frontend/.env`.
+
+## Project structure
+
+```text
+backend/server.py         # API and Gemini summaries
+frontend/src/components/  # Globe, network, timeline and panels
+frontend/src/data/        # Sample data
+```
