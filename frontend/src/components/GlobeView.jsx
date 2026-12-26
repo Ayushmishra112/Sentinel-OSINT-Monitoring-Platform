@@ -129,7 +129,7 @@ export default function GlobeView({ selectedId, onSelect, focusKey, coveredRight
         transition={{ delay: 0.6, duration: 1 }}
         className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 pointer-events-none"
       >
-        <div className="flex items-center gap-6 text-[10px] text-[#4d5562] tabular-nums tracking-[0.08em] uppercase">
+        <div className="flex items-center gap-4 xl:gap-6 whitespace-nowrap text-[10px] text-[#4d5562] tabular-nums tracking-[0.08em] uppercase">
           <span>Sector 04</span>
           <span className="w-12 h-px bg-[rgba(221,227,234,0.1)]" />
           <span>LAT — · LON —</span>
