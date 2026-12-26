@@ -235,3 +235,8 @@ def test_headlines_garbled_by_a_publisher_are_repaired(fake_http, store):
     fine = "Red Sea: le d\u00e9troit r\u00e9ouvre \u00e0 la navigation"
     run(fake_http, store, _hours({"261100": [row("https://a.example/1", garbled), row("https://a.example/2", fine)]}))
     assert sorted(i["title"] for i in store.items(region="red-sea")) == sorted(["Red Sea carriers weigh China\u2019s offer", fine])
+
+
+def test_a_dash_that_lost_its_last_byte_is_put_back(fake_http, store):
+    run(fake_http, store, _hours({"261100": [row("https://a.example/1", 'Red Sea patrols grow \u00e2\u20ac" survey')]}))
+    assert [i["title"] for i in store.items(region="red-sea")] == ["Red Sea patrols grow \u2013 survey"]

@@ -48,6 +48,9 @@ def _repaired(title):
     """Some pages are UTF-8 read as Windows-1252 ("China\u00e2\u20ac\u2122s"). Undo it where it works cleanly."""
     if "\u00e2\u20ac" not in title and "\u00c3" not in title:
         return title
+    title = title.replace('\u00e2\u20ac"', "\u2013")  # a dash whose last byte was turned into a plain quote
+    if "\u00e2\u20ac" not in title and "\u00c3" not in title:
+        return title
     try:
         return title.encode("cp1252").decode("utf-8")
     except UnicodeError:
