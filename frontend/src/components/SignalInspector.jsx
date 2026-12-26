@@ -109,14 +109,32 @@ export function SignalInspector({
   domainMap,
   domainsCount,
   onClear,
+  onClose, // set when shown as a bottom sheet
 }) {
   return (
     <motion.div
-      initial={{ opacity: 0, x: 10 }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ duration: 0.5, ease: 'easeOut' }}
-      className="w-[320px] shrink-0 panel-surface border-l border-[rgba(221,227,234,0.05)] px-6 py-7 overflow-y-auto"
+      initial={onClose ? { opacity: 0, y: 40 } : { opacity: 0, x: 10 }}
+      animate={{ opacity: 1, x: 0, y: 0 }}
+      transition={{ duration: onClose ? 0.28 : 0.5, ease: 'easeOut' }}
+      data-testid="signal-inspector"
+      className={`panel-surface border-[rgba(221,227,234,0.05)] overflow-y-auto ${
+        onClose
+          ? 'absolute inset-x-0 bottom-0 z-30 h-[60%] border-t rounded-t-xl px-4 pt-3 pb-6'
+          : 'w-[320px] shrink-0 border-l px-6 py-7'
+      }`}
     >
+      {onClose && (
+        <div className="flex justify-end">
+          <button
+            type="button"
+            data-testid="close-inspector"
+            onClick={onClose}
+            className="h-11 px-4 text-[13px] border border-[rgba(221,227,234,0.10)] text-[#a9b2be]"
+          >
+            Close
+          </button>
+        </div>
+      )}
       <div className="text-[10px] text-[#5e6773] tracking-[0.1em] uppercase">Section — Inspector</div>
       <h3 className="mt-2 text-[15px] text-[#e8e2d5] font-medium">Node intelligence</h3>
       <p className="mt-2 text-[12px] text-[#5e6773] leading-relaxed">

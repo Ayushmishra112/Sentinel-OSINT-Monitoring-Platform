@@ -147,10 +147,10 @@ export default function SplashScreen({ onComplete }) {
           Skip intro
         </button>
 
-        <div className="absolute bottom-7 left-7 text-[11px] text-[#5e6773] tabular-nums tracking-[0.04em]">
+        <div className="hidden md:block absolute bottom-7 left-7 text-[11px] text-[#5e6773] tabular-nums tracking-[0.04em]">
           GRID-LINK Secure · Node 04 · LAT 0.000 · LON 0.000
         </div>
-        <div className="absolute bottom-7 right-7 text-[11px] text-[#5e6773] tracking-[0.04em]">
+        <div className="hidden md:block absolute bottom-7 right-7 text-[11px] text-[#5e6773] tracking-[0.04em]">
           Authorised personnel only
         </div>
       </div>

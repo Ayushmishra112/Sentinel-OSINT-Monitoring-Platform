@@ -14,7 +14,7 @@ const tierDot = (t) => {
   }
 };
 
-export default function RightPanel({ onSelect, selectedId }) {
+export default function RightPanel({ onSelect, selectedId, className = 'h-full w-[320px] shrink-0 border-l' }) {
   const { has: isBookmarked, toggle: toggleBookmark, bookmarks } = useBookmarks();
   const [filter, setFilter] = useState('all');
 
@@ -26,7 +26,7 @@ export default function RightPanel({ onSelect, selectedId }) {
 
   return (
     <div
-      className="h-full w-[320px] shrink-0 panel-surface border-l border-[rgba(221,227,234,0.04)] px-6 py-7 flex flex-col gap-5 overflow-y-auto"
+      className={`${className} panel-surface border-[rgba(221,227,234,0.04)] px-6 py-7 flex flex-col gap-5 overflow-y-auto`}
       data-testid="right-panel"
     >
       <div>
@@ -52,7 +52,7 @@ export default function RightPanel({ onSelect, selectedId }) {
               key={p.id}
               data-testid={`filter-${p.id}`}
               onClick={() => setFilter(p.id)}
-              className="relative pb-1 transition-colors"
+              className="relative pb-1 transition-colors max-lg:h-11"
             >
               <span className={active ? 'text-[#dde3ea]' : 'text-[#5e6773] hover:text-[#c4ccd6]'}>
                 {p.label} <span className="text-[#3e4753] tabular-nums">{p.count}</span>
@@ -124,7 +124,7 @@ export default function RightPanel({ onSelect, selectedId }) {
                       </div>
                     </div>
                   </div>
-                  <div className="shrink-0 pt-1">
+                  <div className="shrink-0 pt-1 max-lg:pt-9">
                     <MiniSparkline data={h.trend} stroke={h.color} />
                   </div>
                 </div>
@@ -134,7 +134,7 @@ export default function RightPanel({ onSelect, selectedId }) {
                 onClick={(e) => { e.stopPropagation(); toggleBookmark(h.id); }}
                 aria-label={bookmarked ? 'Remove bookmark' : 'Bookmark hotspot'}
                 className={
-                  'absolute top-3 right-0 z-10 w-6 h-6 flex items-center justify-center text-[11px] transition-colors ' +
+                  'absolute top-3 max-lg:top-1 right-0 z-10 w-6 h-6 max-lg:w-11 max-lg:h-11 flex items-center justify-center text-[11px] transition-colors ' +
                   (bookmarked
                     ? 'text-[#9ab4ce]'
                     : 'text-[#2d3540] hover:text-[#7a8290]')

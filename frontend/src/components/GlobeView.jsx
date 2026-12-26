@@ -4,12 +4,12 @@ import { motion } from 'framer-motion';
 import { HOTSPOTS, ATTENTION_ARCS } from '../data/hotspots';
 import { formatDelta } from '../lib/format';
 
-export default function GlobeView({ selectedId, onSelect, focusKey, coveredRight = 0 }) {
+export default function GlobeView({ selectedId, onSelect, focusKey, coveredRight = 0, coveredBottom = 0 }) {
   const globeRef = useRef();
   const wrapRef = useRef();
   const [size, setSize] = useState({ width: 800, height: 600 });
   const [ready, setReady] = useState(false);
-  const shiftRef = useRef(0);
+  const shiftRef = useRef({ x: 0, y: 0 });
   const readoutRef = useRef();
 
   // Written straight to the DOM: this fires on every frame while the globe turns.
@@ -62,26 +62,33 @@ export default function GlobeView({ selectedId, onSelect, focusKey, coveredRight
     if (controls) controls.autoRotate = true;
   }, [selectedId]);
 
-  // Keep the globe centred in the part the detail panel does not cover. The camera
-  // is shifted directly so the tween does not re-render React on every frame.
+  // Keep the globe centred in the part the detail panel does not cover: to the
+  // left of a side panel, above a bottom sheet (coveredBottom is a share of the
+  // height). The camera is shifted directly so the tween does not re-render React.
   useEffect(() => {
     if (!globeRef.current) return;
     const camera = globeRef.current.camera();
+    // the globe is sized by the height, so zoom out when the view is narrow
+    camera.zoom = Math.min(1, (size.width / size.height) * 1.25);
+    camera.updateProjectionMatrix();
+
     const from = shiftRef.current;
-    const to = coveredRight / 2;
+    const to = { x: coveredRight / 2, y: (coveredBottom * size.height) / 2 };
     const start = performance.now();
     let frame;
     const step = (now) => {
       const t = Math.min(1, Math.max(0, (now - start) / 600));
-      const x = from + (to - from) * (1 - Math.pow(1 - t, 3));
-      shiftRef.current = x;
-      if (x === 0) camera.clearViewOffset();
-      else camera.setViewOffset(size.width, size.height, x, 0, size.width, size.height);
+      const ease = 1 - Math.pow(1 - t, 3);
+      const x = from.x + (to.x - from.x) * ease;
+      const y = from.y + (to.y - from.y) * ease;
+      shiftRef.current = { x, y };
+      if (x === 0 && y === 0) camera.clearViewOffset();
+      else camera.setViewOffset(size.width, size.height, x, y, size.width, size.height);
       if (t < 1) frame = requestAnimationFrame(step);
     };
     step(start);
     return () => cancelAnimationFrame(frame);
-  }, [coveredRight, size.width, size.height]);
+  }, [coveredRight, coveredBottom, size.width, size.height]);
 
   const ringsData = useMemo(
     () => HOTSPOTS.map((h) => ({ lat: h.lat, lng: h.lng, color: h.color, maxR: 3.2, propagationSpeed: 1.0, repeatPeriod: 2800 })),
@@ -110,7 +117,7 @@ export default function GlobeView({ selectedId, onSelect, focusKey, coveredRight
         initial={{ opacity: 0, y: -4 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.4, duration: 0.8 }}
-        className="absolute top-5 left-6 text-[10.5px] text-[#8a7e63] tracking-[0.06em] pointer-events-none z-10 space-y-1"
+        className="hidden lg:block absolute top-5 left-6 text-[10.5px] text-[#8a7e63] tracking-[0.06em] pointer-events-none z-10 space-y-1"
       >
         <div className="flex items-center gap-2 uppercase">
           <span className="w-1 h-1 rounded-full bg-[#9ab4ce] data-pulse" />
@@ -124,7 +131,7 @@ export default function GlobeView({ selectedId, onSelect, focusKey, coveredRight
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.4, duration: 0.8 }}
         style={{ visibility: coveredRight ? 'hidden' : 'visible' }}
-        className="absolute top-5 right-6 text-[10.5px] text-[#8a7e63] tracking-[0.06em] pointer-events-none z-10 text-right space-y-1"
+        className="hidden lg:block absolute top-5 right-6 text-[10.5px] text-[#8a7e63] tracking-[0.06em] pointer-events-none z-10 text-right space-y-1"
       >
         <div className="uppercase tabular-nums">{HOTSPOTS.length} hotspots · {ATTENTION_ARCS.length} flows</div>
         <div className="text-[#3e4753]">Refresh 14s · cadence stable</div>
@@ -137,14 +144,14 @@ export default function GlobeView({ selectedId, onSelect, focusKey, coveredRight
         animate={{ opacity: 1 }}
         transition={{ delay: 0.6, duration: 1 }}
         style={{ left: `calc(50% - ${coveredRight / 2}px)`, x: '-50%' }}
-        className="absolute bottom-6 z-10 pointer-events-none"
+        className="absolute bottom-2 lg:bottom-6 z-10 pointer-events-none"
       >
         <div className="flex items-center gap-4 xl:gap-6 whitespace-nowrap text-[10px] text-[#4d5562] tabular-nums tracking-[0.08em] uppercase">
-          <span>Sector 04</span>
-          {!coveredRight && <span className="w-12 h-px bg-[rgba(221,227,234,0.1)]" />}
+          <span className="hidden lg:inline">Sector 04</span>
+          {!coveredRight && <span className="hidden lg:block w-12 h-px bg-[rgba(221,227,234,0.1)]" />}
           <span ref={readoutRef}>LAT — · LON —</span>
-          {!coveredRight && <span className="w-12 h-px bg-[rgba(221,227,234,0.1)]" />}
-          <span>Drift 0.22°/s</span>
+          {!coveredRight && <span className="hidden lg:block w-12 h-px bg-[rgba(221,227,234,0.1)]" />}
+          <span className="hidden lg:inline">Drift 0.22°/s</span>
         </div>
       </motion.div>
 

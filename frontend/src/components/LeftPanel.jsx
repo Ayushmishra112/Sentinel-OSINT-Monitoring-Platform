@@ -27,11 +27,11 @@ const Stat = ({ label, value, suffix, decimals = 0, delay = 0 }) => (
   </motion.div>
 );
 
-export default function LeftPanel() {
+export default function LeftPanel({ className = 'h-full w-[240px] xl:w-[300px] shrink-0 border-r' }) {
   const elevated = HOTSPOTS.filter((h) => h.threatTier === 'ELEVATED' || h.threatTier === 'CRITICAL').length;
   return (
     <div
-      className="h-full w-[240px] xl:w-[300px] shrink-0 panel-surface border-r border-[rgba(221,227,234,0.04)] px-6 py-7 flex flex-col gap-7 overflow-y-auto relative"
+      className={`${className} panel-surface border-[rgba(221,227,234,0.04)] px-6 py-7 flex flex-col gap-7 overflow-y-auto relative`}
       data-testid="left-panel"
     >
       {/* Header */}

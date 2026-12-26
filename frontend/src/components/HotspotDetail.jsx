@@ -105,8 +105,10 @@ export default function HotspotDetail({ hotspotId, layout, onClose }) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.35, ease: 'easeOut' }}
-            style={{ width: layout.width, right: layout.right }}
-            className="absolute top-0 bottom-0 z-20 panel-surface border-l border-[rgba(221,227,234,0.05)] overflow-y-auto"
+            style={layout.sheet ? { height: `${layout.coveredBottom * 100}%` } : { width: layout.width, right: layout.right }}
+            className={`absolute bottom-0 z-20 panel-surface border-[rgba(221,227,234,0.05)] overflow-y-auto ${
+              layout.sheet ? 'inset-x-0 border-t rounded-t-xl' : 'top-0 border-l'
+            }`}
             data-testid="hotspot-detail"
           >
             {/* tier accent edge */}
@@ -126,7 +128,7 @@ export default function HotspotDetail({ hotspotId, layout, onClose }) {
                     onClick={() => toggleBookmark(hotspot.id)}
                     title={isBookmarked(hotspot.id) ? 'Remove bookmark' : 'Bookmark hotspot'}
                     className={
-                      'text-[11px] px-2.5 py-1 border transition-colors tracking-[0.04em] ' +
+                      'max-lg:h-11 text-[11px] px-2.5 py-1 border transition-colors tracking-[0.04em] ' +
                       (isBookmarked(hotspot.id)
                         ? 'border-[rgba(140,175,210,0.4)] text-[#9ab4ce]'
                         : 'border-[rgba(221,227,234,0.10)] text-[#5e6773] hover:text-[#b8c2cf] hover:border-[rgba(221,227,234,0.18)]')
@@ -137,7 +139,7 @@ export default function HotspotDetail({ hotspotId, layout, onClose }) {
                   <button
                     data-testid="close-detail"
                     onClick={onClose}
-                    className="text-[11px] px-2.5 py-1 border border-[rgba(221,227,234,0.10)] text-[#5e6773] hover:text-[#b8c2cf] hover:border-[rgba(221,227,234,0.18)] transition-colors tracking-[0.04em]"
+                    className="max-lg:h-11 text-[11px] px-2.5 py-1 border border-[rgba(221,227,234,0.10)] text-[#5e6773] hover:text-[#b8c2cf] hover:border-[rgba(221,227,234,0.18)] transition-colors tracking-[0.04em]"
                   >
                     Close
                   </button>

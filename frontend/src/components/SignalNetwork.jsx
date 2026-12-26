@@ -9,6 +9,7 @@ import {
 import { SignalAtmosphere, SignalVignette } from './SignalAtmosphere';
 import { SignalInspector } from './SignalInspector';
 import { createGraphBatch, createPickTargets, isLit } from '../lib/network3d';
+import { useViewport } from '../lib/layout';
 
 const DOMAIN_MAP = DOMAINS.reduce((acc, d) => {
   acc[d.id] = d;
@@ -36,6 +37,9 @@ export default function SignalNetwork() {
   const [mode, setMode] = useState('2d'); // '2d' (map view) or '3d' (explorer)
   const [centroids, setCentroids] = useState({}); // {domainId: {x,y}}
   const [stabilized, setStabilized] = useState(false);
+  const { viewport, narrow } = useViewport();
+  const phone = viewport === 'phone';
+  const [inspectorOpen, setInspectorOpen] = useState(false); // narrow screens only
 
   // Track wrapper size
   useEffect(() => {
@@ -110,13 +114,13 @@ export default function SignalNetwork() {
     // Periodically zoom-to-fit while the simulation is still spreading out
     if (tickCount.current === 30 || tickCount.current === 90 || tickCount.current === 180) {
       try {
-        fg2dRef.current.zoomToFit(500, 80);
+        fg2dRef.current.zoomToFit(500, phone ? 20 : 80);
       } catch (err) {
         // zoomToFit can throw if graph isn't fully initialized yet — non-fatal.
         console.warn('[SignalNetwork] zoomToFit during stabilization failed:', err);
       }
     }
-  }, [data.nodes]);
+  }, [data.nodes, phone]);
 
   // 2D: configure forces once on mount
   useEffect(() => {
@@ -337,9 +341,9 @@ export default function SignalNetwork() {
     setStabilized(true);
     if (mode === '2d' && fg2dRef.current) {
       // Zoom to fit once stabilized
-      fg2dRef.current.zoomToFit(600, 60);
+      fg2dRef.current.zoomToFit(600, phone ? 20 : 60);
     }
-  }, [mode]);
+  }, [mode, phone]);
 
   // ── Render ──────────────────────────────────────────────────────────────
   return (
@@ -349,29 +353,29 @@ export default function SignalNetwork() {
         <SignalVignette />
 
         {/* Top-left meta */}
-        <div className="absolute top-5 left-6 text-[10.5px] text-[#5e6773] tracking-[0.06em] pointer-events-none z-10 space-y-0.5">
+        <div className="absolute top-3 left-3 md:top-5 md:left-6 text-[10.5px] text-[#5e6773] tracking-[0.06em] pointer-events-none z-10 space-y-0.5">
           <div className="uppercase">Signal topology · live</div>
           <div className="text-[#3e4753] tabular-nums">
             {GRAPH_NODES_DENSE.length.toLocaleString()} nodes · {GRAPH_LINKS_DENSE.length.toLocaleString()} links
           </div>
-          <div className="text-[#3e4753]">{DOMAINS.length} threat domains</div>
+          <div className="hidden md:block text-[#3e4753]">{DOMAINS.length} threat domains</div>
         </div>
 
         {/* Top-right controls */}
-        <div className="absolute top-5 right-6 z-20 flex flex-col items-end gap-2 pointer-events-auto">
+        <div className="absolute top-3 right-3 md:top-5 md:right-6 z-20 flex flex-col items-end gap-2 pointer-events-auto">
           <div className="flex items-center gap-1 text-[10px] tracking-[0.08em] uppercase rounded-sm border border-[rgba(221,227,234,0.08)] bg-[rgba(15,18,22,0.6)] backdrop-blur-md p-[2px]">
             <button
               data-testid="signal-mode-2d"
               onClick={() => setMode('2d')}
-              className={`px-2.5 py-1 transition-colors ${mode === '2d' ? 'bg-[rgba(154,180,206,0.14)] text-[#d6dde6]' : 'text-[#5e6773] hover:text-[#9aa3ad]'}`}
+              className={`max-lg:h-11 px-2.5 py-1 transition-colors ${mode === '2d' ? 'bg-[rgba(154,180,206,0.14)] text-[#d6dde6]' : 'text-[#5e6773] hover:text-[#9aa3ad]'}`}
             >Map · 2D</button>
             <button
               data-testid="signal-mode-3d"
               onClick={() => setMode('3d')}
-              className={`px-2.5 py-1 transition-colors ${mode === '3d' ? 'bg-[rgba(154,180,206,0.14)] text-[#d6dde6]' : 'text-[#5e6773] hover:text-[#9aa3ad]'}`}
+              className={`max-lg:h-11 px-2.5 py-1 transition-colors ${mode === '3d' ? 'bg-[rgba(154,180,206,0.14)] text-[#d6dde6]' : 'text-[#5e6773] hover:text-[#9aa3ad]'}`}
             >Explorer · 3D</button>
           </div>
-          <div className="text-right text-[10.5px] text-[#5e6773] tracking-[0.06em] space-y-0.5 pointer-events-none">
+          <div className="hidden md:block text-right text-[10.5px] text-[#5e6773] tracking-[0.06em] space-y-0.5 pointer-events-none">
             <div className="uppercase tabular-nums">Correlation depth 3</div>
             <div className="text-[#3e4753]">Confidence ≥ 0.62</div>
             <div className="text-[#3e4753]">{mode === '2d' ? 'Scroll · zoom · drag' : 'Orbit · zoom · drag'}</div>
@@ -443,11 +447,11 @@ export default function SignalNetwork() {
                 const c = centroids[d.id];
                 if (!c) return;
                 const isFocus = !focusDomain || focusDomain === d.id;
-                const fontSize = (isFocus ? 13 : 11) / globalScale;
+                const fontSize = (phone ? 9 : isFocus ? 13 : 11) / globalScale;
                 ctx.font = `500 ${fontSize}px Inter, -apple-system, sans-serif`;
                 // Soft halo behind text for readability
                 ctx.fillStyle = `rgba(8,10,14,${0.65 * centroidAlpha})`;
-                const txt = d.label.toUpperCase();
+                const txt = (phone ? d.label.split(' ')[0] : d.label).toUpperCase();
                 const tw = ctx.measureText(txt).width;
                 const pad = 4 / globalScale;
                 ctx.fillRect(c.x - tw / 2 - pad, c.y - fontSize / 2 - pad, tw + pad * 2, fontSize + pad * 2);
@@ -481,13 +485,27 @@ export default function SignalNetwork() {
         )}
       </div>
 
-      <SignalInspector
-        selectedNode={selectedNode}
-        connected={connected}
-        domainMap={DOMAIN_MAP}
-        domainsCount={DOMAINS.length}
-        onClear={() => setSelected(null)}
-      />
+      {narrow && !inspectorOpen && !selected && (
+        <button
+          type="button"
+          data-testid="open-inspector"
+          onClick={() => setInspectorOpen(true)}
+          className="absolute bottom-3 right-3 z-30 h-11 px-4 text-[13px] text-[#dde3ea] bg-[#10141a] border border-[rgba(221,227,234,0.14)]"
+        >
+          Inspector
+        </button>
+      )}
+
+      {(!narrow || inspectorOpen || selected) && (
+        <SignalInspector
+          selectedNode={selectedNode}
+          connected={connected}
+          domainMap={DOMAIN_MAP}
+          domainsCount={DOMAINS.length}
+          onClear={() => setSelected(null)}
+          onClose={narrow ? () => { setSelected(null); setInspectorOpen(false); } : undefined}
+        />
+      )}
     </div>
   );
 }
