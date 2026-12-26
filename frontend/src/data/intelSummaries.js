@@ -1,19 +1,19 @@
-// Sentinel — Static intelligence-grade mock summaries.
-// Believable, concise, slightly mysterious. Anomaly framing only.
+// Prewritten sample text for the five sample hotspots. It is made up, and says
+// only what the sample data says: no statistics, past events or comparisons.
 
 export const INTEL_SUMMARIES = {
   'taiwan-strait': {
     headline:
-      'Unusual clustering of surveillance-related signals detected near Taiwan Strait within the last 12 hours.',
+      'Unusual clustering of surveillance-related signals detected near Taiwan Strait in the sample data.',
     body: [
-      'Cross-domain correlation between optical-band revisit cadence and unscheduled vessel formations exceeds baseline by 3.4σ.',
-      'Communications surge across monitored channels coincides with rerouted civil aviation corridors — pattern matches prior posture-shift episodes.',
-      'Media velocity index now leads observable signals by an estimated 90 minutes, suggesting elevated public-attention sensitivity.',
+      'Optical-band satellite revisits and unscheduled vessel formations appear together.',
+      'A communications surge coincides with rerouted civil aviation corridors.',
+      'Media attention is rising alongside the observed activity.',
     ],
     rationale: [
       'Synchronized ISR + naval activity in narrow geographic envelope',
-      'Independent confirmation across 3 collection disciplines',
-      'Historical analog: 7 of last 9 similar clusters preceded posture changes',
+      'Satellite, naval and communications signals are all listed',
+      'Sample assessment for layout, not checked against any source',
     ],
   },
   'south-china-sea': {
@@ -22,12 +22,12 @@ export const INTEL_SUMMARIES = {
     body: [
       'Patrol aviation loiter time has expanded into adjacent flight information regions, with surface assets showing coordinated repositioning.',
       'Construction-grade signatures observed on three previously dormant features — moderate confidence of dual-use intent.',
-      'Regional press cycle re-engages on territorial framing, lagging observable activity by ~6 hours.',
+      'Regional press is returning to territorial claims after the observed activity.',
     ],
     rationale: [
       'AIS dropout pattern matches deliberate masking signature',
       'Cross-source agreement (SAR + ELINT + OSINT)',
-      'Sustained, not transient, behavior across 72h window',
+      'Sample assessment for layout, not checked against any source',
     ],
   },
   ukraine: {
@@ -35,13 +35,13 @@ export const INTEL_SUMMARIES = {
       'Composite anomaly index rising sharply — multi-domain pressure signals consistent with escalation envelope.',
     body: [
       'Long-range UAV launch signatures concentrated at three sites, alongside expanding EW jamming footprint to the east.',
-      'Power-grid load anomalies across 7 oblasts correlate with rail throughput +44% above 36-hour baseline.',
-      'OSINT geolocation velocity is the highest observed in the current monitoring window — confidence: HIGH.',
+      'Power-grid load anomalies across 7 oblasts appear alongside higher rail throughput.',
+      'Open-source geolocation posts are rising along the front line.',
     ],
     rationale: [
-      'Five independent disciplines moving in the same direction',
-      'Logistics and EW posture changes typically precede kinetic windows',
-      'Confidence supported by overlapping satellite revisit data',
+      'Five signal types are listed as rising together',
+      'Satellite revisit data overlaps the other signals',
+      'Sample assessment for layout, not checked against any source',
     ],
   },
   'red-sea': {
@@ -49,37 +49,36 @@ export const INTEL_SUMMARIES = {
       'Maritime corridor stress signature emerging — shipping deviations and economic indicators decouple from baseline.',
     body: [
       'Vessel deviations along Bab-el-Mandeb +31% over 24h, with carrier-group telemetry suggesting counter-strike posture.',
-      'Insurance premium futures show abnormal kurtosis — financial markets pricing in tail risk faster than newsflow.',
+      'Insurance premiums in maritime futures are rising sharply.',
       'Drone interception telemetry across 4 corridors indicates active engagement environment.',
     ],
     rationale: [
-      'Economic signals leading kinetic indicators (rare pattern)',
-      'Multi-actor presence in compressed maritime envelope',
-      'Persistent, not episodic, deviations',
+      'Shipping, economic and air signals are all listed',
+      'Several actors are present in a narrow sea lane',
+      'Sample assessment for layout, not checked against any source',
     ],
   },
   'arctic-zone': {
     headline:
       'Quiet but structured High-North activity — early-stage signal pattern, low-amplitude, high-persistence.',
     body: [
-      'Sub-surface acoustic anomalies across 3 hydrophone arrays align with sensor-airdrop pattern over Svalbard sector.',
+      'Acoustic readings from 3 hydrophone arrays appear with sensor airdrops over Svalbard.',
       'Northern sea route vessel registrations +22% month-over-month, suggesting infrastructure positioning.',
-      'Strategic aviation patrol cadence has shifted from probabilistic to schedule-driven — confidence: MODERATE.',
+      'Strategic aviation patrols have become more regular.',
     ],
     rationale: [
-      'Behavior is structural, not reactive',
-      'Cross-domain coherence over a 30-day window',
-      'Historically a precursor signature in 4 of 6 analogs',
+      'Few signals, each at a low level',
+      'Naval, shipping and air signals are listed',
+      'Sample assessment for layout, not checked against any source',
     ],
   },
 };
 
 export const SYSTEM_ALERTS = [
-  { id: 'a1', tier: 'CRITICAL', text: 'Ukraine corridor anomaly index crosses 95 — multi-discipline confluence.' },
-  { id: 'a2', tier: 'ELEVATED', text: 'Taiwan Strait media velocity leads observable signals by ~90m.' },
-  { id: 'a3', tier: 'ELEVATED', text: 'Red Sea insurance futures decouple from baseline volatility.' },
-  { id: 'a4', tier: 'GUARDED', text: 'Arctic sub-surface acoustic envelope expanded over 72h.' },
-  { id: 'a5', tier: 'INFO', text: 'Sentinel grid health nominal — 1,284 sensors online.' },
-  { id: 'a6', tier: 'ELEVATED', text: 'SCS AIS transponder gap clusters persist across Spratly corridor.' },
-  { id: 'a7', tier: 'INFO', text: 'OSINT collection cadence increased to 14s mean refresh.' },
+  { id: 'a1', tier: 'CRITICAL', text: 'Sample: Ukraine corridor attention score is 95.' },
+  { id: 'a2', tier: 'ELEVATED', text: 'Sample: Taiwan Strait media attention is rising.' },
+  { id: 'a3', tier: 'ELEVATED', text: 'Sample: Red Sea insurance futures are rising.' },
+  { id: 'a4', tier: 'GUARDED', text: 'Sample: Arctic acoustic activity is higher.' },
+  { id: 'a5', tier: 'ELEVATED', text: 'Sample: ship transponder gaps persist near the Spratly Islands.' },
+  { id: 'a6', tier: 'INFO', text: 'Every alert, score and event in this prototype is made-up sample data.' },
 ];

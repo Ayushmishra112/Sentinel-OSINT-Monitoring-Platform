@@ -14,7 +14,7 @@ export default function NarrowBar({ showIndex, onOverview, onHotspots }) {
               {SYSTEM_METRICS.attentionIndex.toFixed(1)}
             </div>
           </div>
-          <span className="text-[13px] text-[#9ab4ce] tabular-nums">+4.2σ · Elevated</span>
+          <span className="text-[13px] text-[#9ab4ce] tabular-nums">Sample · Elevated</span>
         </div>
       )}
       <div className="flex gap-3 px-4 py-3 border-t border-[rgba(221,227,234,0.06)] bg-[#10141a]">

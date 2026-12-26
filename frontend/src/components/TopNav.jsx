@@ -1,6 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 
+// Shown on every view and screen size: nothing here is a live reading.
+const SampleBadge = () => (
+  <span data-testid="sample-badge" className="border border-[rgba(196,120,102,0.55)] text-[#d99b8c] px-2 py-0.5 text-[11px] whitespace-nowrap">
+    Sample data
+  </span>
+);
+
 export default function TopNav({ active, onChange }) {
   const tabs = [
     { id: 'globe', label: 'Global View', short: 'Global' },
@@ -22,7 +29,10 @@ export default function TopNav({ active, onChange }) {
           <span className="text-[#dde3ea] text-[14px] font-medium tracking-tight">Sentinel</span>
           <span className="hidden lg:inline text-[10px] text-[#7e95ab] tracking-[0.18em] uppercase ml-1">Intelligence Grid</span>
         </div>
-        <span className="md:hidden text-[12px] text-[#848e9b] tabular-nums">{time} UTC</span>
+        <div className="md:hidden flex items-center gap-3">
+          <SampleBadge />
+          <span className="text-[12px] text-[#848e9b] tabular-nums">{time} UTC</span>
+        </div>
       </div>
 
       <div className="flex md:gap-7">
@@ -52,10 +62,7 @@ export default function TopNav({ active, onChange }) {
       </div>
 
       <div className="hidden md:flex items-center gap-5 text-[11px] text-[#5e6773] tabular-nums">
-        <div className="hidden lg:flex items-center gap-2">
-          <span className="w-1 h-1 rounded-full bg-[#7c9b8e]" />
-          <span>Uplink stable</span>
-        </div>
+        <SampleBadge />
         <span className="text-[#8a93a0]">{time} UTC</span>
       </div>
     </div>

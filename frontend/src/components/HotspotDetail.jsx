@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { AreaChart, Area, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, ReferenceLine } from 'recharts';
 import { HOTSPOTS } from '../data/hotspots';
 import { INTEL_SUMMARIES } from '../data/intelSummaries';
+import { mergeIntel } from '../lib/mergeIntel';
 import { generateIntelSummary, cachedIntel } from '../lib/intelApi';
 import { formatDelta } from '../lib/format';
 import RationaleModal from './RationaleModal';
@@ -19,29 +20,6 @@ const TAG_STYLE = {
   EW: '#c47866',
   ECON: '#7c9b8e',
 };
-
-function mergeIntel(staticIntel, llmIntel) {
-  if (!llmIntel) {
-    return {
-      headline: staticIntel?.headline || '',
-      body: staticIntel?.body || [],
-      rationale: staticIntel?.rationale || [],
-      extended_rationale: [],
-      historical_analogs: [],
-      model: 'static',
-      source: 'static',
-    };
-  }
-  return {
-    headline: llmIntel.headline || staticIntel?.headline || '',
-    body: (llmIntel.body && llmIntel.body.length ? llmIntel.body : staticIntel?.body) || [],
-    rationale: (llmIntel.rationale && llmIntel.rationale.length ? llmIntel.rationale : staticIntel?.rationale) || [],
-    extended_rationale: llmIntel.extended_rationale || [],
-    historical_analogs: llmIntel.historical_analogs || [],
-    model: llmIntel.model || 'unknown',
-    source: 'llm',
-  };
-}
 
 const SectionLabel = ({ children }) => (
   <div className="text-[10px] text-[#5e6773] tracking-[0.1em] uppercase mb-3">{children}</div>
@@ -179,7 +157,7 @@ export default function HotspotDetail({ hotspotId, layout, onClose }) {
             {/* AI intel */}
             <div className="px-6 pt-6 pb-6 border-b border-[rgba(221,227,234,0.06)]">
               <div className="flex items-center justify-between mb-3">
-                <div className="text-[10px] text-[#5e6773] tracking-[0.1em] uppercase">Intel summary</div>
+                <div className="text-[10px] text-[#5e6773] tracking-[0.1em] uppercase">Intel summary · sample data</div>
                 <div
                   className="flex items-center gap-1.5 text-[10px] tracking-[0.06em] uppercase"
                   data-testid="intel-status"
@@ -189,7 +167,7 @@ export default function HotspotDetail({ hotspotId, layout, onClose }) {
                     (loading ? 'bg-[#9ab4ce]' : merged.source === 'llm' ? 'bg-[#7c9b8e]' : 'bg-[#3e4753]')
                   } />
                   <span className={loading ? 'text-[#9ab4ce]' : merged.source === 'llm' ? 'text-[#7a8290]' : 'text-[#5e6773]'}>
-                    {loading ? 'Generating' : merged.source === 'llm' ? `Live · ${(merged.model || '').toLowerCase()}` : 'Static'}
+                    {loading ? 'Generating' : merged.source === 'llm' ? `AI · ${(merged.model || '').toLowerCase()}` : 'Prewritten'}
                   </span>
                 </div>
               </div>
@@ -212,7 +190,7 @@ export default function HotspotDetail({ hotspotId, layout, onClose }) {
                   <div className="h-1.5 w-3/4 bg-[rgba(221,227,234,0.04)]" />
                   <div className="h-1.5 w-2/3 bg-[rgba(221,227,234,0.04)]" />
                   <div className="text-[11px] text-[#5e6773] mt-2">
-                    Aggregating multi-discipline signals.
+                    Writing a summary.
                   </div>
                 </motion.div>
               )}
@@ -249,7 +227,7 @@ export default function HotspotDetail({ hotspotId, layout, onClose }) {
                 <div className="mt-6">
                   <div className="flex items-center justify-between mb-2">
                     <div className="text-[10px] text-[#5e6773] tracking-[0.1em] uppercase">Confidence rationale</div>
-                    {intel && (intel.extended_rationale?.length || intel.historical_analogs?.length) > 0 && (
+                    {intel && intel.extended_rationale?.length > 0 && (
                       <button
                         data-testid="view-rationale-details"
                         onClick={() => setRationaleOpen(true)}
@@ -272,7 +250,7 @@ export default function HotspotDetail({ hotspotId, layout, onClose }) {
 
               {llmError && !loading && (
                 <div className="mt-3 text-[11px] text-[#8aa3bb]">
-                  Live model unavailable. Showing static analysis.
+                  AI model unavailable. Showing the prewritten sample summary.
                 </div>
               )}
             </div>
