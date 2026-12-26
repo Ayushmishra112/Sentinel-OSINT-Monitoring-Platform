@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Globe from 'react-globe.gl';
 import { motion } from 'framer-motion';
 import { HOTSPOTS, ATTENTION_ARCS } from '../data/hotspots';
@@ -9,6 +9,13 @@ export default function GlobeView({ selectedId, onSelect, focusKey, coveredRight
   const [size, setSize] = useState({ width: 800, height: 600 });
   const [ready, setReady] = useState(false);
   const shiftRef = useRef(0);
+  const readoutRef = useRef();
+
+  // Written straight to the DOM: this fires on every frame while the globe turns.
+  const showCentre = useCallback(({ lat, lng }) => {
+    const text = `LAT ${lat.toFixed(2)} · LON ${lng.toFixed(2)}`;
+    if (readoutRef.current && readoutRef.current.textContent !== text) readoutRef.current.textContent = text;
+  }, []);
 
   useEffect(() => {
     if (!wrapRef.current) return;
@@ -132,7 +139,7 @@ export default function GlobeView({ selectedId, onSelect, focusKey, coveredRight
         <div className="flex items-center gap-4 xl:gap-6 whitespace-nowrap text-[10px] text-[#4d5562] tabular-nums tracking-[0.08em] uppercase">
           <span>Sector 04</span>
           <span className="w-12 h-px bg-[rgba(221,227,234,0.1)]" />
-          <span>LAT — · LON —</span>
+          <span ref={readoutRef}>LAT — · LON —</span>
           <span className="w-12 h-px bg-[rgba(221,227,234,0.1)]" />
           <span>Drift 0.22°/s</span>
         </div>
@@ -146,6 +153,7 @@ export default function GlobeView({ selectedId, onSelect, focusKey, coveredRight
       >
         <Globe
           ref={globeRef}
+          onZoom={showCentre}
           width={size.width}
           height={size.height}
           backgroundColor="rgba(0,0,0,0)"
