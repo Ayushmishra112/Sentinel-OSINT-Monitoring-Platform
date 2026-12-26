@@ -46,7 +46,7 @@ const SectionLabel = ({ children }) => (
   <div className="text-[10px] text-[#5e6773] tracking-[0.1em] uppercase mb-3">{children}</div>
 );
 
-export default function HotspotDetail({ hotspotId, onClose }) {
+export default function HotspotDetail({ hotspotId, layout, onClose }) {
   const hotspot = hotspotId ? HOTSPOTS.find((h) => h.id === hotspotId) : null;
   const staticIntel = hotspotId ? INTEL_SUMMARIES[hotspotId] : null;
 
@@ -102,7 +102,8 @@ export default function HotspotDetail({ hotspotId, onClose }) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.35, ease: 'easeOut' }}
-            className="absolute top-0 right-[320px] bottom-0 w-[440px] z-20 panel-surface border-l border-[rgba(221,227,234,0.05)] overflow-y-auto"
+            style={{ width: layout.width, right: layout.right }}
+            className="absolute top-0 bottom-0 z-20 panel-surface border-l border-[rgba(221,227,234,0.05)] overflow-y-auto"
             data-testid="hotspot-detail"
           >
             {/* tier accent edge */}

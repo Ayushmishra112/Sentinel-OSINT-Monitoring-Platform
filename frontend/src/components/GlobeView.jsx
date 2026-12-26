@@ -3,11 +3,12 @@ import Globe from 'react-globe.gl';
 import { motion } from 'framer-motion';
 import { HOTSPOTS, ATTENTION_ARCS } from '../data/hotspots';
 
-export default function GlobeView({ selectedId, onSelect, focusKey }) {
+export default function GlobeView({ selectedId, onSelect, focusKey, coveredRight = 0 }) {
   const globeRef = useRef();
   const wrapRef = useRef();
   const [size, setSize] = useState({ width: 800, height: 600 });
   const [ready, setReady] = useState(false);
+  const shiftRef = useRef(0);
 
   useEffect(() => {
     if (!wrapRef.current) return;
@@ -52,6 +53,27 @@ export default function GlobeView({ selectedId, onSelect, focusKey }) {
     const controls = globeRef.current.controls();
     if (controls) controls.autoRotate = true;
   }, [selectedId]);
+
+  // Keep the globe centred in the part the detail panel does not cover. The camera
+  // is shifted directly so the tween does not re-render React on every frame.
+  useEffect(() => {
+    if (!globeRef.current) return;
+    const camera = globeRef.current.camera();
+    const from = shiftRef.current;
+    const to = coveredRight / 2;
+    const start = performance.now();
+    let frame;
+    const step = (now) => {
+      const t = Math.min(1, Math.max(0, (now - start) / 600));
+      const x = from + (to - from) * (1 - Math.pow(1 - t, 3));
+      shiftRef.current = x;
+      if (x === 0) camera.clearViewOffset();
+      else camera.setViewOffset(size.width, size.height, x, 0, size.width, size.height);
+      if (t < 1) frame = requestAnimationFrame(step);
+    };
+    step(start);
+    return () => cancelAnimationFrame(frame);
+  }, [coveredRight, size.width, size.height]);
 
   const ringsData = useMemo(
     () => HOTSPOTS.map((h) => ({ lat: h.lat, lng: h.lng, color: h.color, maxR: 3.2, propagationSpeed: 1.0, repeatPeriod: 2800 })),

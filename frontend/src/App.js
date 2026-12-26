@@ -11,12 +11,14 @@ import SignalNetwork from './components/SignalNetwork';
 import TemporalAnalysis from './components/TemporalAnalysis';
 import HotspotDetail from './components/HotspotDetail';
 import AlertTicker from './components/AlertTicker';
+import { useDetailLayout } from './lib/layout';
 
 function App() {
   const [booted, setBooted] = useState(false);
   const [tab, setTab] = useState('globe');
   const [selectedHotspot, setSelectedHotspot] = useState(null);
   const [focusKey, setFocusKey] = useState(0);
+  const detail = useDetailLayout();
 
   const handleSelect = useCallback((id) => {
     setSelectedHotspot(id);
@@ -76,9 +78,14 @@ function App() {
                     selectedId={selectedHotspot}
                     focusKey={focusKey}
                     onSelect={handleSelect}
+                    coveredRight={selectedHotspot ? detail.inset : 0}
                   />
                 </div>
-                <HotspotDetail hotspotId={selectedHotspot} onClose={() => setSelectedHotspot(null)} />
+                <HotspotDetail
+                  hotspotId={selectedHotspot}
+                  layout={detail}
+                  onClose={() => setSelectedHotspot(null)}
+                />
                 <RightPanel onSelect={handleSelect} selectedId={selectedHotspot} />
               </motion.div>
             )}
