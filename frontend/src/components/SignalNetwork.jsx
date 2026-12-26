@@ -1,7 +1,6 @@
 import React, { useMemo, useRef, useEffect, useState, useCallback } from 'react';
 import ForceGraph2D from 'react-force-graph-2d';
 import ForceGraph3D from 'react-force-graph-3d';
-import * as THREE from 'three';
 import {
   GRAPH_NODES_DENSE,
   GRAPH_LINKS_DENSE,
@@ -9,11 +8,16 @@ import {
 } from '../data/networkGraphDense';
 import { SignalAtmosphere, SignalVignette } from './SignalAtmosphere';
 import { SignalInspector } from './SignalInspector';
+import { createNodePool, isLit } from '../lib/network3d';
 
 const DOMAIN_MAP = DOMAINS.reduce((acc, d) => {
   acc[d.id] = d;
   return acc;
 }, {});
+
+// Module-level so the graph's accessor props keep the same identity between renders.
+const noLabel = () => '';
+const particleColor = () => '#9ab4ce';
 
 export default function SignalNetwork() {
   const fg2dRef = useRef();
@@ -266,18 +270,32 @@ export default function SignalNetwork() {
   }, []);
 
   // ── 3D Node Three Object ────────────────────────────────────────────────
+  // Meshes are created once per node. The callback must not depend on hover or
+  // selection: a new identity makes the library rebuild all 1,500 of them.
+  const nodePool = useMemo(() => createNodePool(), []);
+  const highlightRef = useRef({ connected: null, focusDomain: undefined });
+  highlightRef.current = { connected, focusDomain };
+
   const node3dObject = useCallback((node) => {
-    const dom = DOMAIN_MAP[node.domain];
-    const isFocused = !connected || connected.has(node.id);
-    const isHighlightedDomain = !focusDomain || focusDomain === node.domain;
-    const color = (isFocused && isHighlightedDomain)
-      ? (node.color || dom?.color || '#9ab4ce')
-      : '#252c37';
-    const opacity = (isFocused && isHighlightedDomain) ? 0.95 : 0.32;
-    const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity });
-    const radius = Math.cbrt(node.val) * 1.4;
-    return new THREE.Mesh(new THREE.SphereGeometry(radius, 8, 8), mat);
-  }, [connected, focusDomain]);
+    const { connected, focusDomain } = highlightRef.current;
+    return nodePool.create(node, isLit(node, connected, focusDomain));
+  }, [nodePool]);
+
+  useEffect(() => {
+    data.nodes.forEach((n) => {
+      if (n.__threeObj) nodePool.restyle(n.__threeObj, n, isLit(n, connected, focusDomain));
+    });
+  }, [data, nodePool, connected, focusDomain]);
+
+  const linkParticles = useCallback((l) => {
+    if (!selected || !connected) return 0;
+    const s = typeof l.source === 'object' ? l.source.id : l.source;
+    const t = typeof l.target === 'object' ? l.target.id : l.target;
+    return connected.has(s) && connected.has(t) ? 1 : 0;
+  }, [selected, connected]);
+
+  const handleNodeClick = useCallback((n) => setSelected((cur) => (cur === n.id ? null : n.id)), []);
+  const handleNodeHover = useCallback((n) => setHovered(n ? n.id : null), []);
 
   // ── Link colors (shared) ────────────────────────────────────────────────
   const linkColor = useCallback((l) => {
@@ -432,24 +450,19 @@ export default function SignalNetwork() {
             graphData={data}
             backgroundColor="rgba(0,0,0,0)"
             showNavInfo={false}
-            nodeLabel={() => ''}
+            nodeLabel={noLabel}
             nodeRelSize={4}
             nodeOpacity={1}
             nodeThreeObject={node3dObject}
             linkColor={linkColor}
             linkOpacity={0.7}
             linkWidth={0.25}
-            linkDirectionalParticles={(l) => {
-              if (!selected) return 0;
-              const s = typeof l.source === 'object' ? l.source.id : l.source;
-              const t = typeof l.target === 'object' ? l.target.id : l.target;
-              return connected && connected.has(s) && connected.has(t) ? 1 : 0;
-            }}
+            linkDirectionalParticles={linkParticles}
             linkDirectionalParticleSpeed={0.004}
-            linkDirectionalParticleColor={() => '#9ab4ce'}
+            linkDirectionalParticleColor={particleColor}
             linkDirectionalParticleWidth={1.0}
-            onNodeClick={(n) => setSelected((cur) => (cur === n.id ? null : n.id))}
-            onNodeHover={(n) => setHovered(n ? n.id : null)}
+            onNodeClick={handleNodeClick}
+            onNodeHover={handleNodeHover}
             enableNodeDrag={false}
             warmupTicks={20}
             cooldownTicks={120}
