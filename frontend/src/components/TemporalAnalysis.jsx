@@ -174,7 +174,7 @@ export default function TemporalAnalysis() {
           <p className="text-[13px] text-[#848e9b]">No spikes in this period.</p>
         ) : (
           <>
-          <ul className="md:hidden" data-testid="spike-list">
+          <ul className="lg:hidden" data-testid="spike-list">
             {spikes.map((s, i) => (
               <li key={s.at} className="border-b border-[rgba(221,227,234,0.08)] py-2.5 tabular-nums">
                 <div className="text-[13.5px] text-[#dde3ea]"><span style={{ color: CORAL }}>{i + 1}</span> · {s.at} · score {Math.round(s.score)}</div>
@@ -183,7 +183,7 @@ export default function TemporalAnalysis() {
               </li>
             ))}
           </ul>
-          <div className="hidden md:block overflow-x-auto">
+          <div className="hidden lg:block overflow-x-auto">
             <table data-testid="spike-table" className="w-full text-left text-[13px] tabular-nums whitespace-nowrap">
               <thead className="text-[12px] text-[#848e9b]">
                 <tr className="border-b border-[rgba(221,227,234,0.10)]">
