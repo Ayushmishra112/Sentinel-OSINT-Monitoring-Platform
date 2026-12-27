@@ -61,9 +61,14 @@ def test_gdacs_reads_alerts(fake_http):
     assert [(i["external_id"], i["region"], i["url"]) for i in result.items] == [("TC-7", "red-sea", "https://g/7")]
 
 
+def one_satellite(table):
+    """NOAA-20 reports the rows; NOAA-21 reports only the header."""
+    return lambda url, **kwargs: table if "NOAA20" in url else table.splitlines()[0] + "\n"
+
+
 def test_firms_counts_detections_per_hour(fake_http):
     csv = "latitude,longitude,bright_ti4,acq_date,acq_time,confidence,frp\n18.0,39.0,330,2026-12-26,1015,n,4.2\n18.1,39.1,340,2026-12-26,1040,h,9.0\n"
-    result = firms.COLLECTOR.fetch(context(fake_http, {"firms.modaps.eosdis.nasa.gov": csv}, env={"FIRMS_MAP_KEY": "k"}))
+    result = firms.COLLECTOR.fetch(context(fake_http, {"firms.modaps.eosdis.nasa.gov": one_satellite(csv)}, env={"FIRMS_MAP_KEY": "k"}))
     assert ("red-sea", 10, 2.0) in [(r, h.hour, v) for r, h, v in result.counts]
 
 
@@ -142,7 +147,7 @@ def test_gdelt_only_asks_for_recent_days_when_up_to_date(fake_http, store):
 
 def test_firms_records_quiet_hours_as_zero(fake_http):
     csv = "latitude,longitude,acq_date,acq_time\n18.0,39.0,2026-12-26,1015\n"
-    result = firms.COLLECTOR.fetch(context(fake_http, {"firms.modaps": csv}, env={"FIRMS_MAP_KEY": "k"}))
+    result = firms.COLLECTOR.fetch(context(fake_http, {"firms.modaps": one_satellite(csv)}, env={"FIRMS_MAP_KEY": "k"}))
     red = {hour: value for region, hour, value in result.counts if region == "red-sea"}
     assert len(red) >= 24 and sorted(red.values())[-1] == 1 and sum(red.values()) == 1
 
@@ -231,3 +236,17 @@ def test_a_refusal_or_a_missing_file_is_not_asked_for_twice(monkeypatch):
         with pytest.raises(requests.HTTPError):
             http.get_bytes("https://example.org/f.zip")
         assert len(asked) == 1
+
+
+def test_firms_asks_for_the_satellites_that_still_report(fake_http):
+    header = "latitude,longitude,acq_date,acq_time\n"
+
+    def reply(url, **kwargs):
+        return header + ("18.0,39.0,2026-12-26,1015\n" if "NOAA20" in url else "18.1,39.1,2026-12-26,1040\n")
+
+    ctx = context(fake_http, {"firms.modaps": reply}, env={"FIRMS_MAP_KEY": "k"})
+    result = firms.COLLECTOR.fetch(ctx)
+    urls = [url for _, url, _ in ctx.http.calls]
+    assert not any("SNPP" in url for url in urls)  # Suomi NPP stopped delivering in November 2026
+    assert {url.split("/")[-3] for url in urls} == {"VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT"}
+    assert ("red-sea", 10, 2) in [(r, h.hour, v) for r, h, v in result.counts if h.day == 26]
