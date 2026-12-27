@@ -7,6 +7,13 @@ from .base import BadReply, Collector, Result
 URL = "https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH"
 
 
+def _date(text):
+    try:
+        return datetime.fromisoformat(str(text)[:19]).replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
+
+
 def fetch(ctx):
     reply = ctx.http.get_json(URL, params={"eventlist": "EQ;TC;FL;VO;DR;WF", "fromdate": (ctx.now - timedelta(days=7)).strftime("%Y-%m-%d"), "todate": ctx.now.strftime("%Y-%m-%d")})
     if not isinstance(reply, dict) or "features" not in reply:
@@ -19,10 +26,11 @@ def fetch(ctx):
         region = region_at(coords[1], coords[0])
         if not region:
             continue
-        try:
-            when = datetime.fromisoformat(str(props.get("fromdate"))[:19]).replace(tzinfo=timezone.utc)
-        except ValueError:
+        # dated by when it was last active: a drought or a long storm began well before today
+        when = _date(props.get("todate")) or _date(props.get("fromdate"))
+        if not when:
             continue
+        when = min(when, ctx.now)
         link = props.get("url")
         result.items.append({"external_id": f"{props.get('eventtype')}-{props.get('eventid')}", "region": region.id, "kind": "disaster",
                              "title": props.get("name") or props.get("htmldescription") or "Disaster alert",

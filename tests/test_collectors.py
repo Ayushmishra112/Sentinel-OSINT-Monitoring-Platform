@@ -250,3 +250,44 @@ def test_firms_asks_for_the_satellites_that_still_report(fake_http):
     assert not any("SNPP" in url for url in urls)  # Suomi NPP stopped delivering in November 2026
     assert {url.split("/")[-3] for url in urls} == {"VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT"}
     assert ("red-sea", 10, 2) in [(r, h.hour, v) for r, h, v in result.counts if h.day == 26]
+
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+
+def test_firms_reads_recorded_rows_and_the_recorded_refusal(fake_http):
+    # rows from NASA FIRMS and its reply to a bad key, via agent-engineering-studio/firms-client (Apache-2.0)
+    table = (FIXTURES / "firms_recorded.csv").read_text()
+    ctx = context(fake_http, {"firms.modaps": one_satellite(table)}, env={"FIRMS_MAP_KEY": "k"})
+    result = firms.COLLECTOR.fetch(ctx)
+    red = [value for region, hour, value in result.counts if region == "red-sea" and (hour.year, hour.hour) == (2025, 1)]
+    assert red == [6]
+    refusal = (FIXTURES / "firms_invalid_key.txt").read_text()
+    with pytest.raises(ValueError):
+        firms.COLLECTOR.fetch(context(fake_http, {"firms.modaps": refusal}, env={"FIRMS_MAP_KEY": "bad"}))
+
+
+def _recorded_gdacs(fake_http, where):
+    recorded = json.loads((FIXTURES / "gdacs_recorded.json").read_text())
+    for feature in recorded["features"]:
+        feature["geometry"]["coordinates"] = where
+    return gdacs.COLLECTOR.fetch(context(fake_http, {"gdacs.org": recorded})).items
+
+
+def test_gdacs_reads_recorded_events(fake_http):
+    cyclone, drought = _recorded_gdacs(fake_http, [115.0, 13.0])  # moved into a region: none was recorded in one
+    assert cyclone["external_id"] == "TC-1001294" and cyclone["meta"]["alert"] == "Orange"
+    assert cyclone["url"].startswith("https://www.gdacs.org/report.aspx")
+    assert drought["title"].startswith("Drought in Argentina")
+
+
+def test_gdacs_dates_an_event_by_when_it_was_last_active_not_when_it_began(fake_http):
+    cyclone, drought = _recorded_gdacs(fake_http, [115.0, 13.0])
+    assert f"{cyclone['occurred_at']:%Y-%m-%d}" == "2026-07-26"  # began on the 23rd
+    assert f"{drought['occurred_at']:%Y-%m-%d}" == "2026-05-10"  # began in 2023
+
+
+def test_gdacs_never_dates_an_event_in_the_future(fake_http):
+    reply = {"features": [{"geometry": {"coordinates": [115, 13]}, "properties": {"eventtype": "TC", "eventid": 1, "name": "n", "fromdate": "2026-12-25T00:00:00", "todate": "2027-01-09T00:00:00", "url": {}}}]}
+    [item] = gdacs.COLLECTOR.fetch(context(fake_http, {"gdacs.org": reply})).items
+    assert item["occurred_at"] == NOW
