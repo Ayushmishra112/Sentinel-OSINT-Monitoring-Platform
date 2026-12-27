@@ -291,3 +291,16 @@ def test_gdacs_never_dates_an_event_in_the_future(fake_http):
     reply = {"features": [{"geometry": {"coordinates": [115, 13]}, "properties": {"eventtype": "TC", "eventid": 1, "name": "n", "fromdate": "2026-12-25T00:00:00", "todate": "2027-01-09T00:00:00", "url": {}}}]}
     [item] = gdacs.COLLECTOR.fetch(context(fake_http, {"gdacs.org": reply})).items
     assert item["occurred_at"] == NOW
+
+
+@pytest.mark.parametrize("fields, link", [
+    ({"url_alias": "https://reliefweb.int/report/yemen/x", "url": "https://reliefweb.int/node/9"}, "https://reliefweb.int/report/yemen/x"),
+    ({"url": "https://reliefweb.int/node/9"}, "https://reliefweb.int/node/9"),
+    ({}, "https://reliefweb.int/node/9"),
+])
+def test_a_reliefweb_report_always_links_to_its_page(fake_http, fields, link):
+    reply = {"data": [{"id": "9", "fields": dict(fields, title="Report", date={"created": "2026-12-26T08:00:00+00:00"})}]}
+    ctx = context(fake_http, {"api.reliefweb.int": reply}, env={"RELIEFWEB_APPNAME": "a"})
+    assert reliefweb.COLLECTOR.fetch(ctx).items[0]["url"] == link
+    asked = ctx.http.calls[0][2]["params"]["fields[include][]"]
+    assert "url_alias" in asked
