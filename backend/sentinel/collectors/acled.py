@@ -37,7 +37,7 @@ def fetch(ctx):
     return result
 
 
-# ACLED's text is kept out of AI prompts (see summaries.py).
+# ACLED events are counted but never listed or put in an AI prompt (see dataset.UNLISTED).
 COLLECTOR = Collector(
     name="acled", label="ACLED conflict events", family="conflict", requires=("acled_email", "acled_password"), every_minutes=720,
     credit="ACLED", url="https://acleddata.com/", licence="Licensed; commercial use needs a paid licence", fetch=fetch,

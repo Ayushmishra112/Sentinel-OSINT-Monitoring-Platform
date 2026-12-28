@@ -18,7 +18,7 @@ const METHOD = [
   ['Corroboration', 'The share of independent kinds of source (news, heat, flights, internet) that also rose. A dash means fewer than two kinds are being collected, so nothing can confirm it.'],
   ['Attention level', 'Guarded from a score of 60, Elevated from 80, Critical from 95 when at least half of the sources agree.'],
   ['Signal network', 'Two things are linked when at least two articles in the past week mention both. A link says nothing about why.'],
-  ['AI summaries', 'Written only from the listed items, with a citation for every statement. Statements without one are dropped. They can still be wrong: open the items. ACLED text is not sent to the model.'],
+  ['AI summaries', 'Written only from the listed items, with a citation for every statement. Statements without one are dropped. They can still be wrong: open the items. ACLED events are counted only: they are not listed or sent to the model.'],
   ['Limits', 'Only English-language news is read, and coverage is uneven: some places are reported far more than others. Satellite heat detections are not proof of military activity. Nothing here predicts events.'],
 ];
 

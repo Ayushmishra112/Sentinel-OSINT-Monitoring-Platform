@@ -221,3 +221,19 @@ def test_a_cited_item_names_its_outlet_not_the_collector():
     store.save_items("usgs", [dict(external_id="q", region="red-sea", kind="quake", title="M 5", url="https://u", occurred_at=now - timedelta(hours=1), value=5.0, meta={})])
     evidence = client({"DATA_MODE": "live"}, store).post("/api/regions/red-sea/summary").json()["evidence"]
     assert [e["source"] for e in evidence] == ["a.example", "USGS earthquakes"]
+
+
+def test_acled_records_are_counted_but_never_listed():
+    # ACLED's licence (3.1, 3.3): publish only what cannot be turned back into its records
+    store = seeded()
+    now = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
+    store.save_items("acled", [dict(external_id=f"a{i}", region="red-sea", kind="conflict", title="Battles: an ACLED event description", url=None, occurred_at=now - timedelta(hours=1), value=None, meta={}) for i in range(100)])
+    api = client({"DATA_MODE": "live"}, store)
+    dashboard = api.get("/api/dashboard").json()
+    red = next(h for h in dashboard["hotspots"] if h["id"] == "red-sea")
+    assert "ACLED event description" not in api.get("/api/dashboard").text
+    assert [e["url"] for e in red["timeline"]] == ["https://u/q1"]  # a flood of records must not hide the rest
+    assert red["tags"] == ["Conflict", "Earthquakes"]
+    temporal = api.get("/api/temporal")
+    assert "ACLED event description" not in temporal.text
+    assert sum(row.get("conflict", 0) for row in temporal.json()["ranges"]["24h"]["sources"]) == 100

@@ -16,6 +16,9 @@ DAY = timedelta(days=1)
 NETWORK_ARTICLES = 40000  # the newest ones; keeps the network quick to build on a small server
 FAMILIES = {"news": ("gdelt_news", "News"), "heat": ("firms", "Heat"), "flights": ("opensky", "Flights"), "internet": ("radar", "Internet")}
 EVENTS = {"quake": "Earthquakes", "disaster": "Disasters", "report": "Reports", "conflict": "Conflict", "outage": "Outages"}
+# ACLED's licence allows publishing only what cannot be turned back into its records, and restricts
+# AI use: its events are counted, never listed or put in a prompt
+UNLISTED = {"acled"}
 LEVEL_COLORS = {"CRITICAL": "#c47866", "ELEVATED": "#9ab4ce", "GUARDED": "#7a8595", "NORMAL": "#7c92a8", "UNKNOWN": "#5e6773"}
 
 
@@ -47,14 +50,15 @@ def _hotspot(store, region, now):
     score = scoring.attention_score(news, at)
     agreed = scoring.corroboration(series, at)
     level = scoring.level(score, agreed)
-    events = store.items(region=region.id, since=now - timedelta(days=3), limit=4, without_kind="news")
+    found = store.items(region=region.id, since=now - timedelta(days=3), without_kind="news")
+    events = [e for e in found if e["source"] not in UNLISTED][:4]
     headlines = store.items(region=region.id, source="gdelt_news", since=now - timedelta(days=1), limit=8 - len(events))
     timeline = sorted(events + headlines, key=lambda i: i["occurred_at"], reverse=True)
     readings = [(FAMILIES[f][1], scoring.attention_score(v, at)) for f, v in series.items()]
     return {
         "id": region.id, "name": region.name, "region": region.descriptor, "lat": region.lat, "lng": region.lng,
         "color": LEVEL_COLORS[level], "attentionScore": score, "delta": scoring.change_24h(news, at), "confidence": agreed,
-        "threatTier": level, "tags": sorted({EVENTS[e["kind"]] for e in events}),
+        "threatTier": level, "tags": sorted({EVENTS[e["kind"]] for e in found}),
         "sources": [{"name": name, "value": value, "unit": "%", "accent": "#9ab4ce"} for name, value in readings if value is not None],
         "trend": [news.get(at - HOUR * i, 0) for i in range(15, -1, -1)] if news else [],
         "timeline": [{"t": _ago(i["occurred_at"], now), "label": i["title"], "tag": i["kind"].upper(), "url": i["url"]} for i in timeline],
@@ -186,12 +190,12 @@ LABELS = {c.name: c.label for c in ALL}
 
 
 def evidence(store, settings, region, now):
-    """Numbered items a summary may cite. ACLED's text is left out: its licence restricts AI use."""
+    """Numbered items a summary may cite."""
     if not settings.live:
         hotspot = next(h for h in sample("dashboard")["hotspots"] if h["id"] == region.id)
         rows = [(e["label"], None, "Sample data", e["t"]) for e in hotspot["timeline"]]
     else:
-        items = [i for i in store.items(region=region.id, since=now - timedelta(days=3), limit=80) if i["source"] != "acled"]
+        items = [i for i in store.items(region=region.id, since=now - timedelta(days=3), limit=80) if i["source"] not in UNLISTED]
         # the outlet for an article, otherwise the service the item came from
         rows = [(i["title"], i["url"], (i["meta"] or {}).get("outlet") or LABELS.get(i["source"], i["source"]), _ago(i["occurred_at"], now)) for i in items[:20]]
     return [{"n": n, "title": title, "url": url, "source": source, "at": at} for n, (title, url, source, at) in enumerate(rows, 1)]
