@@ -76,3 +76,32 @@ export const SOURCE_MIX = HOURS_24.map((h) => ({
   media: Math.round(22 + Math.sin(h / 2) * 8 + noise(h + 12) * 6),
   cyber: Math.round(12 + Math.sin(h / 6) * 4 + noise(h + 13) * 5),
 }));
+
+// Everything the Temporal Analysis view shows, for each time range. The 7 and 30
+// day region and source series are made up in the same way as the 24 hour ones.
+const capped = (v) => Math.max(0, Math.min(100, Math.round(v)));
+
+const regionsFor = (series, seed) => REGION_HEATMAP.map((row, r) => ({
+  name: row.region,
+  values: series.map((_, i) => capped([64, 52, 70, 60, 46][r] + Math.sin(i / 2.4 + r * 1.7) * 13 + noise(i * 7 + r + seed) * 18 - 9)),
+}));
+
+const sourcesFor = (series, seed) => series.map((point, i) => ({
+  label: point.label,
+  satellite: Math.round(20 + Math.sin(i / 3 + seed) * 6 + noise(i + seed + 1) * 8),
+  naval: Math.round(18 + Math.sin(i / 4 + seed) * 5 + noise(i + seed + 2) * 7),
+  aircraft: Math.round(15 + Math.sin(i / 5 + seed) * 4 + noise(i + seed + 3) * 6),
+  media: Math.round(22 + Math.sin(i / 2 + seed) * 8 + noise(i + seed + 4) * 6),
+  cyber: Math.round(12 + Math.sin(i / 6 + seed) * 4 + noise(i + seed + 5) * 5),
+}));
+
+export const RANGES = {
+  '24h': {
+    label: '24 hours',
+    series: ANOMALY_24H,
+    regions: REGION_HEATMAP.map((row) => ({ name: row.region, values: row.cells.map(capped) })),
+    sources: SOURCE_MIX,
+  },
+  '7d': { label: '7 days', series: ANOMALY_7D, regions: regionsFor(ANOMALY_7D, 31), sources: sourcesFor(ANOMALY_7D, 41) },
+  '30d': { label: '30 days', series: ANOMALY_30D, regions: regionsFor(ANOMALY_30D, 53), sources: sourcesFor(ANOMALY_30D, 67) },
+};

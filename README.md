@@ -6,13 +6,13 @@ A hackathon prototype of an open-source intelligence (OSINT) dashboard. It shows
 
 > **All hotspots, scores and events are made-up sample data.** Sentinel is not connected to live intelligence sources and does not predict conflicts.
 
-![Signal Network view: sample signals grouped into 12 threat domains](docs/screenshot.png)
+![Signal Network view: sample signals drawn as a star map with one cluster per threat domain](docs/screenshot.png)
 
 ## What you can explore
 
 - **Global View:** a 3D globe with five sample hotspots. Select one to see its attention score, signal sources and event timeline.
-- **Signal Network:** 1,500 sample signals across 12 domains, as a 2D map or 3D explorer. Select a node to see its connections.
-- **Temporal Analysis:** anomaly trends over 24 hours, 7 days or 30 days.
+- **Signal Network:** 1,500 sample signals across 12 domains, as a star map you can zoom, drag and search, or a 3D explorer. Select a star to see what it links to.
+- **Temporal Analysis:** anomaly trends over 24 hours, 7 days or 30 days, what rose at each spike, and a breakdown by region and source.
 - **AI summaries:** Gemini can write a short summary for each hotspot, with the reasoning behind its confidence level. Without an API key, you see a prewritten summary.
 - **Bookmarks:** save hotspots in your browser to return to later.
 
