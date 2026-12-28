@@ -15,7 +15,10 @@ def _date(text):
 
 
 def fetch(ctx):
-    reply = ctx.http.get_json(URL, params={"eventlist": "EQ;TC;FL;VO;DR;WF", "fromdate": (ctx.now - timedelta(days=7)).strftime("%Y-%m-%d"), "todate": ctx.now.strftime("%Y-%m-%d")})
+    # Green alerts run to hundreds a week; a page holds 100, far more than a week of the other two
+    reply = ctx.http.get_json(URL, params={"eventlist": "EQ;TC;FL;VO;DR;WF", "alertlevel": "Orange;Red", "fromdate": (ctx.now - timedelta(days=7)).strftime("%Y-%m-%d"), "todate": ctx.now.strftime("%Y-%m-%d")})
+    if reply is None:
+        return Result()
     if not isinstance(reply, dict) or "features" not in reply:
         raise BadReply("GDACS reply was not in the expected form")
     result = Result()

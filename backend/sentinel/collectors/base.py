@@ -80,6 +80,8 @@ class Http:
 
     def get_json(self, url, params=None, headers=None):
         response = self._send("GET", url, params=params, headers=headers)
+        if response.status_code == 204:
+            return None  # "No Content": the service answered and has nothing
         try:
             return response.json()
         except ValueError:

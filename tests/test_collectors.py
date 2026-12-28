@@ -304,3 +304,35 @@ def test_a_reliefweb_report_always_links_to_its_page(fake_http, fields, link):
     assert reliefweb.COLLECTOR.fetch(ctx).items[0]["url"] == link
     asked = ctx.http.calls[0][2]["params"]["fields[include][]"]
     assert "url_alias" in asked
+
+
+def test_gdacs_with_nothing_to_report_is_not_a_failure(monkeypatch):
+    # GDACS answers a search that matches nothing with "204 No Content" and no body
+    from sentinel.collectors import base
+
+    http = base.Http()
+    ctx = Context(settings=Settings.from_env({}), http=http, now=NOW, store=None, backfill_days=0)
+    monkeypatch.setattr(http.session, "request", lambda *a, **k: _empty_reply())
+    assert gdacs.COLLECTOR.fetch(ctx).items == []
+
+
+def _empty_reply():
+    import requests
+
+    response = requests.Response()
+    response.status_code, response._content = 204, b""
+    return response
+
+
+def test_gdacs_asks_for_orange_and_red_alerts_only(fake_http):
+    ctx = context(fake_http, {"gdacs.org": {"features": []}})
+    gdacs.COLLECTOR.fetch(ctx)
+    assert ctx.http.calls[0][2]["params"]["alertlevel"] == "Orange;Red"
+
+
+def test_gdacs_reads_a_reply_captured_from_the_service(fake_http):
+    reply = json.loads((FIXTURES / "gdacs_live.json").read_text())
+    items = gdacs.COLLECTOR.fetch(context(fake_http, {"gdacs.org": reply})).items
+    assert len(reply["features"]) == 4
+    assert [(i["external_id"], i["region"], i["meta"]["alert"]) for i in items] == [("DR-1018545", "south-china-sea", "Orange"), ("VO-1000151", "south-china-sea", "Orange")]
+    assert all(i["url"].startswith("https://www.gdacs.org/report.aspx") for i in items)
