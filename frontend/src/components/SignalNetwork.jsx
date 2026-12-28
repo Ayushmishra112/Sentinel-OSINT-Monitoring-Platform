@@ -1,7 +1,6 @@
 import React, { useMemo, useRef, useEffect, useState, useCallback } from 'react';
 import ForceGraph2D from 'react-force-graph-2d';
 import ForceGraph3D from 'react-force-graph-3d';
-import * as THREE from 'three';
 import {
   GRAPH_NODES_DENSE,
   GRAPH_LINKS_DENSE,
@@ -9,11 +8,24 @@ import {
 } from '../data/networkGraphDense';
 import { SignalAtmosphere, SignalVignette } from './SignalAtmosphere';
 import { SignalInspector } from './SignalInspector';
+import { createGraphBatch, createPickTargets, isLit } from '../lib/network3d';
+import { useViewport } from '../lib/layout';
 
 const DOMAIN_MAP = DOMAINS.reduce((acc, d) => {
   acc[d.id] = d;
   return acc;
 }, {});
+
+// Module-level so the graph's accessor props keep the same identity between renders.
+const noLabel = () => '';
+const noLibraryLinks = () => false;
+
+// True when both ends of a link are in the set of node ids.
+const linksWithin = (ids) => (l) => {
+  const s = typeof l.source === 'object' ? l.source.id : l.source;
+  const t = typeof l.target === 'object' ? l.target.id : l.target;
+  return ids.has(s) && ids.has(t);
+};
 
 export default function SignalNetwork() {
   const fg2dRef = useRef();
@@ -25,6 +37,9 @@ export default function SignalNetwork() {
   const [mode, setMode] = useState('2d'); // '2d' (map view) or '3d' (explorer)
   const [centroids, setCentroids] = useState({}); // {domainId: {x,y}}
   const [stabilized, setStabilized] = useState(false);
+  const { viewport, narrow } = useViewport();
+  const phone = viewport === 'phone';
+  const [inspectorOpen, setInspectorOpen] = useState(false); // narrow screens only
 
   // Track wrapper size
   useEffect(() => {
@@ -99,13 +114,13 @@ export default function SignalNetwork() {
     // Periodically zoom-to-fit while the simulation is still spreading out
     if (tickCount.current === 30 || tickCount.current === 90 || tickCount.current === 180) {
       try {
-        fg2dRef.current.zoomToFit(500, 80);
+        fg2dRef.current.zoomToFit(500, phone ? 20 : 80);
       } catch (err) {
         // zoomToFit can throw if graph isn't fully initialized yet — non-fatal.
         console.warn('[SignalNetwork] zoomToFit during stabilization failed:', err);
       }
     }
-  }, [data.nodes]);
+  }, [data.nodes, phone]);
 
   // 2D: configure forces once on mount
   useEffect(() => {
@@ -181,6 +196,10 @@ export default function SignalNetwork() {
   }, [selected, connected, hovered]);
 
   const paintNode = useCallback((node, ctx, globalScale) => {
+    // Right after a mode switch the canvas can paint before the simulation has
+    // placed the nodes, and createRadialGradient throws on undefined positions.
+    if (!Number.isFinite(node.x) || !Number.isFinite(node.y)) return;
+
     const dom = DOMAIN_MAP[node.domain];
     const isFocused = !connected || connected.has(node.id);
     const isHighlightedDomain = !focusDomain || focusDomain === node.domain;
@@ -265,19 +284,31 @@ export default function SignalNetwork() {
     ctx.fill();
   }, []);
 
-  // ── 3D Node Three Object ────────────────────────────────────────────────
-  const node3dObject = useCallback((node) => {
-    const dom = DOMAIN_MAP[node.domain];
-    const isFocused = !connected || connected.has(node.id);
-    const isHighlightedDomain = !focusDomain || focusDomain === node.domain;
-    const color = (isFocused && isHighlightedDomain)
-      ? (node.color || dom?.color || '#9ab4ce')
-      : '#252c37';
-    const opacity = (isFocused && isHighlightedDomain) ? 0.95 : 0.32;
-    const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity });
-    const radius = Math.cbrt(node.val) * 1.4;
-    return new THREE.Mesh(new THREE.SphereGeometry(radius, 8, 8), mat);
-  }, [connected, focusDomain]);
+  // ── 3D rendering ────────────────────────────────────────────────────────
+  // The library simulates and picks; the batch below does the drawing.
+  const pickTarget = useMemo(() => createPickTargets(), []);
+  const batchRef = useRef(null);
+
+  useEffect(() => {
+    if (mode !== '3d' || !fg3dRef.current) return undefined;
+    const batch = createGraphBatch(data);
+    batchRef.current = batch;
+    fg3dRef.current.scene().add(batch.group);
+    let frame = requestAnimationFrame(function animate() {
+      batch.tickParticles();
+      frame = requestAnimationFrame(animate);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      batch.dispose();
+      batchRef.current = null;
+    };
+  }, [mode, data]);
+
+  const handle3dEngineTick = useCallback(() => batchRef.current?.updatePositions(), []);
+
+  const handleNodeClick = useCallback((n) => setSelected((cur) => (cur === n.id ? null : n.id)), []);
+  const handleNodeHover = useCallback((n) => setHovered(n ? n.id : null), []);
 
   // ── Link colors (shared) ────────────────────────────────────────────────
   const linkColor = useCallback((l) => {
@@ -298,13 +329,21 @@ export default function SignalNetwork() {
     return l.intra ? 'rgba(220,228,238,0.13)' : 'rgba(220,228,238,0.05)';
   }, [connected, focusDomain]);
 
+  useEffect(() => {
+    batchRef.current?.setStyle({
+      lit: (n) => isLit(n, connected, focusDomain),
+      linkColor,
+      hasParticle: selected && connected ? linksWithin(connected) : () => false,
+    });
+  }, [mode, data, connected, focusDomain, linkColor, selected]);
+
   const handleEngineStop = useCallback(() => {
     setStabilized(true);
     if (mode === '2d' && fg2dRef.current) {
       // Zoom to fit once stabilized
-      fg2dRef.current.zoomToFit(600, 60);
+      fg2dRef.current.zoomToFit(600, phone ? 20 : 60);
     }
-  }, [mode]);
+  }, [mode, phone]);
 
   // ── Render ──────────────────────────────────────────────────────────────
   return (
@@ -314,29 +353,29 @@ export default function SignalNetwork() {
         <SignalVignette />
 
         {/* Top-left meta */}
-        <div className="absolute top-5 left-6 text-[10.5px] text-[#5e6773] tracking-[0.06em] pointer-events-none z-10 space-y-0.5">
+        <div className="absolute top-3 left-3 md:top-5 md:left-6 text-[10.5px] text-[#5e6773] tracking-[0.06em] pointer-events-none z-10 space-y-0.5">
           <div className="uppercase">Signal topology · live</div>
           <div className="text-[#3e4753] tabular-nums">
             {GRAPH_NODES_DENSE.length.toLocaleString()} nodes · {GRAPH_LINKS_DENSE.length.toLocaleString()} links
           </div>
-          <div className="text-[#3e4753]">{DOMAINS.length} threat domains</div>
+          <div className="hidden md:block text-[#3e4753]">{DOMAINS.length} threat domains</div>
         </div>
 
         {/* Top-right controls */}
-        <div className="absolute top-5 right-6 z-20 flex flex-col items-end gap-2 pointer-events-auto">
+        <div className="absolute top-3 right-3 md:top-5 md:right-6 z-20 flex flex-col items-end gap-2 pointer-events-auto">
           <div className="flex items-center gap-1 text-[10px] tracking-[0.08em] uppercase rounded-sm border border-[rgba(221,227,234,0.08)] bg-[rgba(15,18,22,0.6)] backdrop-blur-md p-[2px]">
             <button
               data-testid="signal-mode-2d"
               onClick={() => setMode('2d')}
-              className={`px-2.5 py-1 transition-colors ${mode === '2d' ? 'bg-[rgba(154,180,206,0.14)] text-[#d6dde6]' : 'text-[#5e6773] hover:text-[#9aa3ad]'}`}
+              className={`max-lg:h-11 px-2.5 py-1 transition-colors ${mode === '2d' ? 'bg-[rgba(154,180,206,0.14)] text-[#d6dde6]' : 'text-[#5e6773] hover:text-[#9aa3ad]'}`}
             >Map · 2D</button>
             <button
               data-testid="signal-mode-3d"
               onClick={() => setMode('3d')}
-              className={`px-2.5 py-1 transition-colors ${mode === '3d' ? 'bg-[rgba(154,180,206,0.14)] text-[#d6dde6]' : 'text-[#5e6773] hover:text-[#9aa3ad]'}`}
+              className={`max-lg:h-11 px-2.5 py-1 transition-colors ${mode === '3d' ? 'bg-[rgba(154,180,206,0.14)] text-[#d6dde6]' : 'text-[#5e6773] hover:text-[#9aa3ad]'}`}
             >Explorer · 3D</button>
           </div>
-          <div className="text-right text-[10.5px] text-[#5e6773] tracking-[0.06em] space-y-0.5 pointer-events-none">
+          <div className="hidden md:block text-right text-[10.5px] text-[#5e6773] tracking-[0.06em] space-y-0.5 pointer-events-none">
             <div className="uppercase tabular-nums">Correlation depth 3</div>
             <div className="text-[#3e4753]">Confidence ≥ 0.62</div>
             <div className="text-[#3e4753]">{mode === '2d' ? 'Scroll · zoom · drag' : 'Orbit · zoom · drag'}</div>
@@ -408,11 +447,11 @@ export default function SignalNetwork() {
                 const c = centroids[d.id];
                 if (!c) return;
                 const isFocus = !focusDomain || focusDomain === d.id;
-                const fontSize = (isFocus ? 13 : 11) / globalScale;
+                const fontSize = (phone ? 9 : isFocus ? 13 : 11) / globalScale;
                 ctx.font = `500 ${fontSize}px Inter, -apple-system, sans-serif`;
                 // Soft halo behind text for readability
                 ctx.fillStyle = `rgba(8,10,14,${0.65 * centroidAlpha})`;
-                const txt = d.label.toUpperCase();
+                const txt = (phone ? d.label.split(' ')[0] : d.label).toUpperCase();
                 const tw = ctx.measureText(txt).width;
                 const pad = 4 / globalScale;
                 ctx.fillRect(c.x - tw / 2 - pad, c.y - fontSize / 2 - pad, tw + pad * 2, fontSize + pad * 2);
@@ -432,24 +471,12 @@ export default function SignalNetwork() {
             graphData={data}
             backgroundColor="rgba(0,0,0,0)"
             showNavInfo={false}
-            nodeLabel={() => ''}
-            nodeRelSize={4}
-            nodeOpacity={1}
-            nodeThreeObject={node3dObject}
-            linkColor={linkColor}
-            linkOpacity={0.7}
-            linkWidth={0.25}
-            linkDirectionalParticles={(l) => {
-              if (!selected) return 0;
-              const s = typeof l.source === 'object' ? l.source.id : l.source;
-              const t = typeof l.target === 'object' ? l.target.id : l.target;
-              return connected && connected.has(s) && connected.has(t) ? 1 : 0;
-            }}
-            linkDirectionalParticleSpeed={0.004}
-            linkDirectionalParticleColor={() => '#9ab4ce'}
-            linkDirectionalParticleWidth={1.0}
-            onNodeClick={(n) => setSelected((cur) => (cur === n.id ? null : n.id))}
-            onNodeHover={(n) => setHovered(n ? n.id : null)}
+            nodeLabel={noLabel}
+            nodeThreeObject={pickTarget}
+            linkVisibility={noLibraryLinks}
+            onEngineTick={handle3dEngineTick}
+            onNodeClick={handleNodeClick}
+            onNodeHover={handleNodeHover}
             enableNodeDrag={false}
             warmupTicks={20}
             cooldownTicks={120}
@@ -458,13 +485,27 @@ export default function SignalNetwork() {
         )}
       </div>
 
-      <SignalInspector
-        selectedNode={selectedNode}
-        connected={connected}
-        domainMap={DOMAIN_MAP}
-        domainsCount={DOMAINS.length}
-        onClear={() => setSelected(null)}
-      />
+      {narrow && !inspectorOpen && !selected && (
+        <button
+          type="button"
+          data-testid="open-inspector"
+          onClick={() => setInspectorOpen(true)}
+          className="absolute bottom-3 right-3 z-30 h-11 px-4 text-[13px] text-[#dde3ea] bg-[#10141a] border border-[rgba(221,227,234,0.14)]"
+        >
+          Inspector
+        </button>
+      )}
+
+      {(!narrow || inspectorOpen || selected) && (
+        <SignalInspector
+          selectedNode={selectedNode}
+          connected={connected}
+          domainMap={DOMAIN_MAP}
+          domainsCount={DOMAINS.length}
+          onClear={() => setSelected(null)}
+          onClose={narrow ? () => { setSelected(null); setInspectorOpen(false); } : undefined}
+        />
+      )}
     </div>
   );
 }

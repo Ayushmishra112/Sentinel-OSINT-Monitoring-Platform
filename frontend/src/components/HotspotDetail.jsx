@@ -3,7 +3,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { AreaChart, Area, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, ReferenceLine } from 'recharts';
 import { HOTSPOTS } from '../data/hotspots';
 import { INTEL_SUMMARIES } from '../data/intelSummaries';
-import { generateIntelSummary } from '../lib/intelApi';
+import { generateIntelSummary, cachedIntel } from '../lib/intelApi';
+import { formatDelta } from '../lib/format';
 import RationaleModal from './RationaleModal';
 import useBookmarks from '../hooks/useBookmarks';
 
@@ -46,7 +47,7 @@ const SectionLabel = ({ children }) => (
   <div className="text-[10px] text-[#5e6773] tracking-[0.1em] uppercase mb-3">{children}</div>
 );
 
-export default function HotspotDetail({ hotspotId, onClose }) {
+export default function HotspotDetail({ hotspotId, layout, onClose }) {
   const hotspot = hotspotId ? HOTSPOTS.find((h) => h.id === hotspotId) : null;
   const staticIntel = hotspotId ? INTEL_SUMMARIES[hotspotId] : null;
 
@@ -59,16 +60,18 @@ export default function HotspotDetail({ hotspotId, onClose }) {
   const { has: isBookmarked, toggle: toggleBookmark } = useBookmarks();
 
   useEffect(() => {
-    setIntel(null);
-    setLlmError(false);
-    if (!hotspot) return;
     const myKey = ++requestKeyRef.current;
-    setLoading(true);
+    const cached = hotspot ? cachedIntel(hotspot.id) : undefined;
+    setIntel(cached || null);
+    setLlmError(false);
+    setLoading(Boolean(hotspot) && !cached);
+    if (!hotspot || cached) return;
     const recentEvents = (hotspot.timeline || []).slice(0, 4).map((e) => e.label);
     generateIntelSummary(hotspot, recentEvents)
       .then((data) => {
         if (myKey !== requestKeyRef.current) return;
         setIntel(data);
+        setLlmError(!data);
       })
       .catch((err) => {
         if (myKey !== requestKeyRef.current) return;
@@ -102,7 +105,10 @@ export default function HotspotDetail({ hotspotId, onClose }) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.35, ease: 'easeOut' }}
-            className="absolute top-0 right-[320px] bottom-0 w-[440px] z-20 panel-surface border-l border-[rgba(221,227,234,0.05)] overflow-y-auto"
+            style={layout.sheet ? { height: `${layout.coveredBottom * 100}%` } : { width: layout.width, right: layout.right }}
+            className={`absolute bottom-0 z-20 panel-surface border-[rgba(221,227,234,0.05)] overflow-y-auto ${
+              layout.sheet ? 'inset-x-0 border-t rounded-t-xl' : 'top-0 border-l'
+            }`}
             data-testid="hotspot-detail"
           >
             {/* tier accent edge */}
@@ -122,7 +128,7 @@ export default function HotspotDetail({ hotspotId, onClose }) {
                     onClick={() => toggleBookmark(hotspot.id)}
                     title={isBookmarked(hotspot.id) ? 'Remove bookmark' : 'Bookmark hotspot'}
                     className={
-                      'text-[11px] px-2.5 py-1 border transition-colors tracking-[0.04em] ' +
+                      'max-lg:h-11 text-[11px] px-2.5 py-1 border transition-colors tracking-[0.04em] ' +
                       (isBookmarked(hotspot.id)
                         ? 'border-[rgba(140,175,210,0.4)] text-[#9ab4ce]'
                         : 'border-[rgba(221,227,234,0.10)] text-[#5e6773] hover:text-[#b8c2cf] hover:border-[rgba(221,227,234,0.18)]')
@@ -133,7 +139,7 @@ export default function HotspotDetail({ hotspotId, onClose }) {
                   <button
                     data-testid="close-detail"
                     onClick={onClose}
-                    className="text-[11px] px-2.5 py-1 border border-[rgba(221,227,234,0.10)] text-[#5e6773] hover:text-[#b8c2cf] hover:border-[rgba(221,227,234,0.18)] transition-colors tracking-[0.04em]"
+                    className="max-lg:h-11 text-[11px] px-2.5 py-1 border border-[rgba(221,227,234,0.10)] text-[#5e6773] hover:text-[#b8c2cf] hover:border-[rgba(221,227,234,0.18)] transition-colors tracking-[0.04em]"
                   >
                     Close
                   </button>
@@ -157,7 +163,7 @@ export default function HotspotDetail({ hotspotId, onClose }) {
               {[
                 { label: 'Attention', value: hotspot.attentionScore.toFixed(1), accent: '#eaf0f6' },
                 { label: 'Confidence', value: `${Math.round(hotspot.confidence * 100)}%`, accent: '#b8c2cf' },
-                { label: 'Δ 24h', value: `+${hotspot.delta.toFixed(1)}%`, accent: '#9ab4ce' },
+                { label: 'Δ 24h', value: formatDelta(hotspot.delta), accent: '#9ab4ce' },
               ].map((s, idx) => (
                 <div key={s.label} className={
                   'px-5 py-5 ' + (idx > 0 ? 'border-l border-[rgba(221,227,234,0.05)]' : '')
@@ -275,7 +281,7 @@ export default function HotspotDetail({ hotspotId, onClose }) {
             <div className="px-6 pt-5 pb-5 border-b border-[rgba(221,227,234,0.06)]">
               <SectionLabel>Attention trace · 16h</SectionLabel>
               <div className="h-[140px] -mx-1">
-                <ResponsiveContainer width="100%" height="100%">
+                <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 1, height: 1 }}>
                   <AreaChart data={chartData} margin={{ top: 6, right: 4, left: 4, bottom: 0 }}>
                     <defs>
                       <linearGradient id={`g-score-${hotspot.id}`} x1="0" y1="0" x2="0" y2="1">
@@ -358,7 +364,7 @@ export default function HotspotDetail({ hotspotId, onClose }) {
         open={rationaleOpen}
         onClose={() => setRationaleOpen(false)}
         hotspot={hotspot}
-        intel={intel ? { ...intel, model: intel.model } : null}
+        intel={intel}
       />
     </>
   );

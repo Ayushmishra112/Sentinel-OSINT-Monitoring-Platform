@@ -31,7 +31,7 @@ function heatColor(v) {
 }
 
 const SectionLabel = ({ children, right }) => (
-  <div className="flex items-center justify-between mb-3">
+  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
     <div className="text-[10px] text-[#5e6773] tracking-[0.1em] uppercase">{children}</div>
     {right}
   </div>
@@ -51,13 +51,13 @@ export default function TemporalAnalysis() {
   }, [range]);
 
   return (
-    <div className="w-full h-full overflow-y-auto px-10 py-8 relative" data-testid="temporal-view">
+    <div className="w-full h-full overflow-y-auto overflow-x-hidden px-4 py-6 lg:px-10 lg:py-8 relative" data-testid="temporal-view">
       {/* atmospheric wash */}
       <div className="absolute inset-0 pointer-events-none -z-[1]" style={{
         background: 'radial-gradient(ellipse 80% 60% at 50% 30%, rgba(140,175,210,0.04) 0%, transparent 60%)',
       }} />
       {/* header */}
-      <div className="flex items-end justify-between mb-7">
+      <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between mb-7">
         <div>
           <div className="text-[10px] text-[#5e6773] tracking-[0.1em] uppercase">Section — Analysis</div>
           <h2 className="mt-2 text-[20px] text-[#e8e2d5] font-light tracking-tight">Temporal Analysis</h2>
@@ -73,7 +73,7 @@ export default function TemporalAnalysis() {
                 key={r.id}
                 data-testid={`range-${r.id}`}
                 onClick={() => setRangeId(r.id)}
-                className="relative pb-1 transition-colors"
+                className="relative pb-1 transition-colors max-lg:h-11"
               >
                 <span className={active ? 'text-[#e8e2d5]' : 'text-[#5e6773] hover:text-[#c4ccd6]'}>
                   {r.label}
@@ -92,7 +92,7 @@ export default function TemporalAnalysis() {
       </div>
 
       {/* summary row */}
-      <div className="grid grid-cols-4 gap-px bg-[rgba(221,227,234,0.06)] border-y border-[rgba(221,227,234,0.06)] mb-8">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-[rgba(221,227,234,0.06)] border-y border-[rgba(221,227,234,0.06)] mb-8">
         {[
           { label: 'Peak score', value: summary.peak },
           { label: 'Avg score', value: summary.avg },
@@ -120,7 +120,7 @@ export default function TemporalAnalysis() {
           Anomaly score vs baseline
         </SectionLabel>
         <div className="h-[260px]">
-          <ResponsiveContainer width="100%" height="100%">
+          <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 1, height: 1 }}>
             <AreaChart data={range.data} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
               <defs>
                 <linearGradient id="score-grad" x1="0" y1="0" x2="0" y2="1">
@@ -139,11 +139,11 @@ export default function TemporalAnalysis() {
         </div>
       </motion.div>
 
-      <div className="grid grid-cols-2 gap-x-12 mb-10">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-12 gap-y-8 mb-10">
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.03 }}>
           <SectionLabel>Confidence trend</SectionLabel>
           <div className="h-[180px]">
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 1, height: 1 }}>
               <LineChart data={range.data} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
                 <CartesianGrid stroke="rgba(221,227,234,0.04)" vertical={false} />
                 <XAxis dataKey="label" tick={{ fill: 'rgba(221,227,234,0.4)', fontSize: 10 }} axisLine={false} tickLine={false} />
@@ -169,7 +169,7 @@ export default function TemporalAnalysis() {
             Source mix · 24h
           </SectionLabel>
           <div className="h-[180px]">
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 1, height: 1 }}>
               <BarChart data={SOURCE_MIX} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
                 <CartesianGrid stroke="rgba(221,227,234,0.04)" vertical={false} />
                 <XAxis dataKey="label" tick={{ fill: 'rgba(221,227,234,0.4)', fontSize: 9 }} axisLine={false} tickLine={false} interval={2} />
@@ -204,7 +204,7 @@ export default function TemporalAnalysis() {
         <div className="space-y-1.5">
           {REGION_HEATMAP.map((row, ri) => (
             <div key={row.region} className="flex items-center gap-4">
-              <div className="w-40 shrink-0 text-[12px] text-[#8a93a0]">{row.region}</div>
+              <div className="w-24 md:w-40 shrink-0 text-[12px] text-[#8a93a0]">{row.region}</div>
               <div className="flex-1 grid gap-[2px]" style={{ gridTemplateColumns: 'repeat(24, minmax(0,1fr))' }}>
                 {row.cells.map((v, ci) => (
                   <motion.div
@@ -221,7 +221,7 @@ export default function TemporalAnalysis() {
             </div>
           ))}
           <div className="flex items-center gap-4 pt-2">
-            <div className="w-40 shrink-0" />
+            <div className="w-24 md:w-40 shrink-0" />
             <div className="flex-1 grid" style={{ gridTemplateColumns: 'repeat(24, minmax(0,1fr))' }}>
               {Array.from({ length: 24 }).map((_, h) => (
                 <div key={`hour-${h}`} className="text-center text-[9.5px] text-[#3e4753] tabular-nums">{h % 3 === 0 ? String(h).padStart(2, '0') : ''}</div>

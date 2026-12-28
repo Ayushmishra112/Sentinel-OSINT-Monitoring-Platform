@@ -1,10 +1,28 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { STARTUP_SEQUENCE } from '../data/systemMetrics';
 
 export default function SplashScreen({ onComplete }) {
   const [step, setStep] = useState(0);
   const [progress, setProgress] = useState(0);
+  const done = useRef(false);
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
+
+  // Runs once, whether the sequence ends on its own or is skipped.
+  const finish = useCallback(() => {
+    if (done.current) return;
+    done.current = true;
+    onCompleteRef.current?.();
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (['Escape', 'Enter', ' '].includes(e.key)) finish();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [finish]);
 
   useEffect(() => {
     let elapsed = 0;
@@ -19,12 +37,12 @@ export default function SplashScreen({ onComplete }) {
         }, elapsed)
       );
     });
-    timers.push(setTimeout(() => onComplete && onComplete(), total + 350));
+    timers.push(setTimeout(finish, total + 350));
     return () => timers.forEach(clearTimeout);
-  }, [onComplete]);
+  }, [finish]);
 
   return (
-    <div className="fixed inset-0 z-[100] bg-[#0a0d11] overflow-hidden" data-testid="splash-screen">
+    <div className="fixed inset-0 z-[100] bg-[#0a0d11] overflow-hidden" data-testid="splash-screen" onClick={finish}>
       {/* Atmospheric backwash — cool ice-blue, drifting */}
       <div className="absolute inset-0 pointer-events-none" style={{
         background:
@@ -120,10 +138,19 @@ export default function SplashScreen({ onComplete }) {
           </div>
         </div>
 
-        <div className="absolute bottom-7 left-7 text-[11px] text-[#5e6773] tabular-nums tracking-[0.04em]">
+        <button
+          type="button"
+          data-testid="splash-skip"
+          onClick={finish}
+          className="absolute bottom-6 left-1/2 -translate-x-1/2 text-[11px] px-2.5 py-1 border border-[rgba(221,227,234,0.10)] text-[#5e6773] hover:text-[#b8c2cf] hover:border-[rgba(221,227,234,0.18)] transition-colors tracking-[0.04em]"
+        >
+          Skip intro
+        </button>
+
+        <div className="hidden md:block absolute bottom-7 left-7 text-[11px] text-[#5e6773] tabular-nums tracking-[0.04em]">
           GRID-LINK Secure · Node 04 · LAT 0.000 · LON 0.000
         </div>
-        <div className="absolute bottom-7 right-7 text-[11px] text-[#5e6773] tracking-[0.04em]">
+        <div className="hidden md:block absolute bottom-7 right-7 text-[11px] text-[#5e6773] tracking-[0.04em]">
           Authorised personnel only
         </div>
       </div>
