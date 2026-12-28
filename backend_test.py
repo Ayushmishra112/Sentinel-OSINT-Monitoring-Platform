@@ -93,7 +93,7 @@ class SentinelAPITester:
         if success and response:
             # Validate response structure
             required_fields = ['hotspot_id', 'headline', 'body', 'rationale', 
-                             'extended_rationale', 'historical_analogs', 'model', 'generated_at']
+                             'extended_rationale', 'model', 'generated_at']
             missing_fields = [f for f in required_fields if f not in response]
             
             if missing_fields:
@@ -119,11 +119,6 @@ class SentinelAPITester:
                 print(f"⚠️  WARNING: 'extended_rationale' should be a list")
             else:
                 print(f"✓ Extended rationale has {len(response.get('extended_rationale', []))} items")
-            
-            if not isinstance(response.get('historical_analogs'), list):
-                print(f"⚠️  WARNING: 'historical_analogs' should be a list")
-            else:
-                print(f"✓ Historical analogs has {len(response.get('historical_analogs', []))} items")
             
             print(f"✓ Model: {response.get('model', 'N/A')}")
             print(f"✓ Hotspot ID: {response.get('hotspot_id', 'N/A')}")

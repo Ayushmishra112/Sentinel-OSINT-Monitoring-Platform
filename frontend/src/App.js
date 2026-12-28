@@ -197,22 +197,10 @@ function App() {
             )}
           </div>
 
-          {/* Footer status bar — embedded */}
-          <div className="hidden lg:flex items-center justify-between px-6 h-9 border-t border-[rgba(221,227,234,0.05)] panel-surface text-[11px] text-[#5e6773] relative z-30">
-            <div className="flex items-center gap-6">
-              <span className="text-[#8a93a0]">Sentinel</span>
-              <span>v3.1.7</span>
-              <span>Node 04</span>
-              <span className="flex items-center gap-1.5">
-                <span className="w-1 h-1 rounded-full bg-[#7c9b8e] data-pulse" />
-                Ops nominal
-              </span>
-            </div>
-            <div className="flex items-center gap-6 tabular-nums">
-              <span>Uplink 18ms</span>
-              <span>Queue 0</span>
-              <span className="text-[#7e95ab] tracking-[0.08em] uppercase text-[10px]">Internal Use · Classified</span>
-            </div>
+          {/* Footer */}
+          <div className="hidden lg:flex items-center justify-between px-6 h-9 border-t border-[rgba(221,227,234,0.05)] panel-surface text-[11px] text-[#848e9b] relative z-30">
+            <span>Sentinel · Prototype</span>
+            <span>Everything shown is made-up sample data. No live sources are connected.</span>
           </div>
         </motion.div>
       )}

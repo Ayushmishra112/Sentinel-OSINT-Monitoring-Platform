@@ -42,7 +42,7 @@ export default function LeftPanel({ className = 'h-full w-[240px] xl:w-[300px] s
         </div>
         <h2 className="mt-3 text-[16px] text-[#dde3ea] font-light tracking-tight">Global Attention Index</h2>
         <p className="mt-2 text-[12px] text-[#5e6773] leading-relaxed">
-          Aggregate signal of collective attention shifts and anomaly density across monitored regions.
+          A made-up score showing how shifts in attention across regions could be summarised.
         </p>
       </div>
 
@@ -60,17 +60,11 @@ export default function LeftPanel({ className = 'h-full w-[240px] xl:w-[300px] s
             decimals={1}
             className="text-[56px] font-extralight text-[#eaf0f6] tabular-nums tracking-[-0.02em] leading-none"
           />
-          <span className="text-[13px] text-[#9ab4ce] tabular-nums tracking-tight pb-1">+4.2σ</span>
         </div>
         <div className="mt-4 flex items-center gap-3 text-[11px]">
           <span className="flex items-center gap-1.5 text-[#b8c2cf]">
             <span className="w-1 h-1 rounded-full bg-[#9ab4ce] data-pulse" />
             Elevated
-          </span>
-          <span className="text-[#222a35]">·</span>
-          <span className="flex items-center gap-1.5 text-[#7a8290]">
-            <span className="w-1 h-1 rounded-full bg-[#7c9b8e]" />
-            Nominal
           </span>
         </div>
         {/* hairline below hero */}
@@ -79,12 +73,10 @@ export default function LeftPanel({ className = 'h-full w-[240px] xl:w-[300px] s
         }} />
       </motion.div>
 
-      {/* Stats grid */}
+      {/* Figures counted from the sample hotspots */}
       <div className="grid grid-cols-2 gap-x-6 gap-y-1 -mt-2">
-        <Stat label="Active anomalies" value={SYSTEM_METRICS.activeAnomalies} delay={0.05} />
-        <Stat label="Monitored regions" value={SYSTEM_METRICS.monitoredRegions} delay={0.1} />
-        <Stat label="Sensors online" value={SYSTEM_METRICS.sensorsOnline} delay={0.15} />
-        <Stat label="Collection latency" value={SYSTEM_METRICS.collectionLatencyMs} suffix=" ms" delay={0.2} />
+        <Stat label="Sample hotspots" value={HOTSPOTS.length} delay={0.05} />
+        <Stat label="Elevated or higher" value={elevated} delay={0.1} />
       </div>
 
       {/* Threat tiers list */}
@@ -109,21 +101,9 @@ export default function LeftPanel({ className = 'h-full w-[240px] xl:w-[300px] s
         </div>
       </div>
 
-      {/* Footer meta — quiet system info */}
-      <div className="mt-auto pt-5 border-t border-[rgba(221,227,234,0.05)] text-[11px] text-[#5e6773] space-y-1.5">
-        <div className="flex justify-between">
-          <span className="tracking-[0.06em] uppercase text-[10px]">Grid</span>
-          <span className="text-[#8a93a0] tabular-nums">{SYSTEM_METRICS.grid}</span>
-        </div>
-        <div className="flex justify-between tabular-nums">
-          <span>Uplink latency</span>
-          <span>{SYSTEM_METRICS.uplinkLatency} ms</span>
-        </div>
-        <div className="flex justify-between tabular-nums">
-          <span>Elevated+ regions</span>
-          <span>{elevated}</span>
-        </div>
-      </div>
+      <p className="mt-auto pt-5 border-t border-[rgba(221,227,234,0.05)] text-[11px] text-[#848e9b] leading-relaxed">
+        All scores, regions and events are made-up sample data.
+      </p>
     </div>
   );
 }

@@ -119,12 +119,8 @@ export default function GlobeView({ selectedId, onSelect, focusKey, coveredRight
         transition={{ delay: 0.4, duration: 0.8 }}
         className="hidden lg:block absolute top-5 left-6 text-[10.5px] text-[#8a7e63] tracking-[0.06em] pointer-events-none z-10 space-y-1"
       >
-        <div className="flex items-center gap-2 uppercase">
-          <span className="w-1 h-1 rounded-full bg-[#9ab4ce] data-pulse" />
-          <span>Live · Globe-cam 04</span>
-        </div>
-        <div className="text-[#3e4753]">Projection orthographic · R 6,371 km</div>
-        <div className="text-[#3e4753]">Atmospheric haze · nominal</div>
+        <div className="uppercase">Sample hotspots</div>
+        <div className="text-[#848e9b]">Positions and scores are made up</div>
       </motion.div>
       <motion.div
         initial={{ opacity: 0, y: -4 }}
@@ -133,9 +129,7 @@ export default function GlobeView({ selectedId, onSelect, focusKey, coveredRight
         style={{ visibility: coveredRight ? 'hidden' : 'visible' }}
         className="hidden lg:block absolute top-5 right-6 text-[10.5px] text-[#8a7e63] tracking-[0.06em] pointer-events-none z-10 text-right space-y-1"
       >
-        <div className="uppercase tabular-nums">{HOTSPOTS.length} hotspots · {ATTENTION_ARCS.length} flows</div>
-        <div className="text-[#3e4753]">Refresh 14s · cadence stable</div>
-        <div className="text-[#3e4753]">ISR uplinks 12/12</div>
+        <div className="uppercase tabular-nums">{HOTSPOTS.length} hotspots · {ATTENTION_ARCS.length} sample links</div>
       </motion.div>
 
       {/* Bottom-center grid coordinates ribbon */}
@@ -147,11 +141,9 @@ export default function GlobeView({ selectedId, onSelect, focusKey, coveredRight
         className="absolute bottom-2 lg:bottom-6 z-10 pointer-events-none"
       >
         <div className="flex items-center gap-4 xl:gap-6 whitespace-nowrap text-[10px] text-[#4d5562] tabular-nums tracking-[0.08em] uppercase">
-          <span className="hidden lg:inline">Sector 04</span>
           {!coveredRight && <span className="hidden lg:block w-12 h-px bg-[rgba(221,227,234,0.1)]" />}
           <span ref={readoutRef}>LAT — · LON —</span>
           {!coveredRight && <span className="hidden lg:block w-12 h-px bg-[rgba(221,227,234,0.1)]" />}
-          <span className="hidden lg:inline">Drift 0.22°/s</span>
         </div>
       </motion.div>
 

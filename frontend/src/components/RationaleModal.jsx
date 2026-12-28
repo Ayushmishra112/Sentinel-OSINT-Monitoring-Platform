@@ -107,23 +107,7 @@ export default function RationaleModal({ open, onClose, hotspot, intel }) {
                         </section>
 
                         <section>
-                          <div className="text-[10px] text-[#5e6773] tracking-[0.1em] uppercase mb-4">Historical analogs</div>
-                          <ul className="space-y-3">
-                            {(intel.historical_analogs || []).map((r, i) => (
-                              <motion.li
-                                key={`hist-${i}-${r.slice(0, 24)}`}
-                                initial={{ opacity: 0 }}
-                                animate={{ opacity: 1 }}
-                                transition={{ delay: 0.05 * i }}
-                                className="flex gap-3"
-                              >
-                                <span className="shrink-0 mt-1.5 w-1 h-1 rounded-full bg-[#9ab4ce]" />
-                                <span className="text-[#b8c2cf] text-[13px] leading-relaxed">{r}</span>
-                              </motion.li>
-                            ))}
-                          </ul>
-
-                          <div className="mt-8 p-5 border border-[rgba(221,227,234,0.08)] bg-[#1a2029]">
+                          <div className="p-5 border border-[rgba(221,227,234,0.08)] bg-[#1a2029]">
                             <div className="text-[10px] text-[#5e6773] tracking-[0.1em] uppercase">Composite score</div>
                             <div className="mt-2 flex items-baseline gap-2 tabular-nums">
                               <span className="text-[#e8e2d5] text-[30px] font-extralight tracking-tight">{hotspot.attentionScore.toFixed(1)}</span>
@@ -134,12 +118,12 @@ export default function RationaleModal({ open, onClose, hotspot, intel }) {
                               <span className="text-[#3e4753]">·</span>
                               <span>{hotspot.threatTier.charAt(0) + hotspot.threatTier.slice(1).toLowerCase()}</span>
                               <span className="text-[#3e4753]">·</span>
-                              <span>Model {(intel.model || 'static').toLowerCase()}</span>
+                              <span>{intel.model === 'static' ? 'Prewritten' : `Model ${intel.model.toLowerCase()}`}</span>
                             </div>
                           </div>
 
                           <div className="mt-5 text-[11px] text-[#5e6773] leading-relaxed">
-                            Sentinel outputs are anomaly-detection signals and attention-flow descriptions, not predictions of kinetic events. Analyst judgement is required for downstream interpretation.
+                            All figures here are made-up sample data. Sentinel outputs are anomaly-detection signals and attention-flow descriptions, not predictions of kinetic events. Analyst judgement is required for downstream interpretation.
                           </div>
                         </section>
                       </div>

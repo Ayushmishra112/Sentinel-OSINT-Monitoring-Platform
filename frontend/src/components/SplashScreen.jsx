@@ -67,8 +67,8 @@ export default function SplashScreen({ onComplete }) {
           <div>Global Intelligence Grid</div>
         </div>
         <div className="absolute top-7 right-7 text-[11px] text-[#5e6773] text-right tabular-nums space-y-0.5">
-          <div className="tracking-[0.1em] uppercase">Internal Use</div>
-          <div>v3.1.7 · Build 24.11.Δ</div>
+          <div className="tracking-[0.1em] uppercase">Prototype</div>
+          <div>Sample data</div>
         </div>
 
         {/* brand — large, authoritative */}
@@ -88,8 +88,8 @@ export default function SplashScreen({ onComplete }) {
           transition={{ delay: 0.6, duration: 0.8 }}
           className="text-[12px] text-[#5e6773] mb-14 tracking-[0.02em] text-center max-w-md leading-relaxed"
         >
-          Initializing global attention monitoring environment.<br/>
-          <span className="text-[#3e4753]">Aggregating multi-discipline anomaly signals.</span>
+          A dashboard prototype for open-source intelligence.<br/>
+          <span className="text-[#3e4753]">Everything shown is made-up sample data.</span>
         </motion.div>
 
         {/* progress bar */}
@@ -147,12 +147,6 @@ export default function SplashScreen({ onComplete }) {
           Skip intro
         </button>
 
-        <div className="hidden md:block absolute bottom-7 left-7 text-[11px] text-[#5e6773] tabular-nums tracking-[0.04em]">
-          GRID-LINK Secure · Node 04 · LAT 0.000 · LON 0.000
-        </div>
-        <div className="hidden md:block absolute bottom-7 right-7 text-[11px] text-[#5e6773] tracking-[0.04em]">
-          Authorised personnel only
-        </div>
       </div>
     </div>
   );

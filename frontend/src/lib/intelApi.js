@@ -10,7 +10,7 @@ const pending = new Map(); // hotspot id -> promise
 export const cachedIntel = (hotspotId) => results.get(hotspotId);
 
 // Generate an LLM-powered intelligence summary for a hotspot.
-// Returns server response shape: { headline, body[], rationale[], extended_rationale[], historical_analogs[], model, generated_at }
+// Returns server response shape: { headline, body[], rationale[], extended_rationale[], model, generated_at }
 // Returns null when the server had no model output (no API key, or the model call failed):
 // its generic fallback text is not live, and the local summaries are better.
 export function generateIntelSummary(hotspot, recentEvents = []) {
