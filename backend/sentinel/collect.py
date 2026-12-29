@@ -51,6 +51,7 @@ def main(argv=None):
     from .alerts import check_sources
     from .collectors import ALL
     from .collectors.base import Http
+    from .history import record_scores
     from .settings import Settings
     from .store import Store
 
@@ -74,6 +75,7 @@ def main(argv=None):
         # asking for one run of named collectors forces it; a repeating run keeps to each one's interval
         force = bool((args.only and not args.every) or args.backfill)
         run_due(store, settings, http, chosen, now=now, force=force, backfill_days=args.backfill)
+        record_scores(store, datetime.now(timezone.utc))
         check_sources(store, settings, datetime.now(timezone.utc))
         store.prune(datetime.now(timezone.utc))
         for c in chosen:

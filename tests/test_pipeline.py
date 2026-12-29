@@ -104,3 +104,15 @@ def test_a_scheduled_run_can_be_limited_to_some_sources_without_forcing_them(run
         run(replies(), "--only", "usgs,gdacs", "--every", "300")
     store = Store(__import__("os").environ["DATABASE_URL"])
     assert store.run_count("usgs") == 1 and store.run_count("gdacs") == 1 and store.run_count("firms") == 0
+
+
+def test_each_pass_keeps_the_scores_it_showed(run):
+    store = run(replies())
+    run(replies(), "--only", "usgs")  # running again must not add a second row for the same hour
+    rows = store.scores("red-sea", since=datetime.now(timezone.utc) - timedelta(days=2))
+    assert len(rows) == 1
+    settings, now = Settings.from_env(dict(KEYS, DATA_MODE="live")), datetime.now(timezone.utc)
+    shown = next(h for h in dataset.dashboard(store, settings, now)["hotspots"] if h["id"] == "red-sea")
+    assert (rows[0]["attention"], rows[0]["change"], rows[0]["corroboration"], rows[0]["level"]) == (
+        shown["attentionScore"], shown["delta"], shown["confidence"], shown["threatTier"])
+    assert store.scores("arctic-zone", since=now - timedelta(days=2))  # read, and nothing there

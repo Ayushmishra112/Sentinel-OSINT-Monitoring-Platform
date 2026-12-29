@@ -237,3 +237,42 @@ def test_acled_records_are_counted_but_never_listed():
     temporal = api.get("/api/temporal")
     assert "ACLED event description" not in temporal.text
     assert sum(row.get("conflict", 0) for row in temporal.json()["ranges"]["24h"]["sources"]) == 100
+
+
+def test_a_spike_says_how_many_outlets_were_behind_it():
+    store = make_store()
+    at = datetime(2026, 12, 25, 10, 0, tzinfo=timezone.utc)
+    store.save_counts("gdelt_news", [("red-sea", at, 3), ("red-sea", at + timedelta(hours=1), 2), ("red-sea", at + timedelta(hours=2), 1)])
+    store.save_outlets([("red-sea", at, ["a.example", "b.example"]), ("red-sea", at + timedelta(hours=1), ["b.example"])])
+    api = client({"DATA_MODE": "live"}, store)
+    ask = lambda hours: api.get("/api/articles", params={"region": "red-sea", "start": at.isoformat(), "hours": hours}).json()["outlets"]
+    assert ask(2) == 2
+    assert ask(3) is None  # the third hour was counted before outlets were kept, so a total would be too low
+
+
+def test_hotspots_and_alerts_have_their_own_addresses():
+    api = client({"DATA_MODE": "live"}, seeded())
+    dashboard = api.get("/api/dashboard").json()
+    assert api.get("/api/hotspots").json() == {"mode": "live", "hotspots": dashboard["hotspots"]}
+    assert api.get("/api/alerts").json() == {"mode": "live", "alerts": dashboard["alerts"]}
+    assert client().get("/api/hotspots").json()["mode"] == "sample"
+
+
+def test_temporal_can_be_asked_for_one_range_and_one_region():
+    store = seeded()
+    now = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
+    store.save_counts("gdelt_news", [("ukraine", now - timedelta(hours=i), 500.0) for i in range(1, 30)])
+    api = client({"DATA_MODE": "live"}, store)
+    one = api.get("/api/temporal", params={"range": "24h", "region": "red-sea"}).json()["ranges"]
+    assert list(one) == ["24h"]
+    assert [r["name"] for r in one["24h"]["regions"]] == ["Red Sea"]
+    assert max(p["score"] for p in one["24h"]["series"]) == 40  # Ukraine's 500s are not in it
+    assert api.get("/api/temporal", params={"region": "Red Sea"}).json()["ranges"]["7d"]["regions"][0]["name"] == "Red Sea"
+    assert api.get("/api/temporal", params={"range": "1y"}).status_code == 422
+    assert api.get("/api/temporal", params={"region": "Atlantis"}).status_code == 404
+
+
+def test_sample_data_can_be_cut_to_a_range_but_not_to_a_region():
+    api = client()
+    assert list(api.get("/api/temporal", params={"range": "7d"}).json()["ranges"]) == ["7d"]
+    assert api.get("/api/temporal", params={"region": "red-sea"}).status_code == 422

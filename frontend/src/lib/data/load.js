@@ -47,7 +47,7 @@ export async function loadResource(name, apiUrl = API_URL) {
 // The headlines kept from one stretch of time, to see what was behind a spike.
 export async function loadArticles(region, start, hours, apiUrl = API_URL) {
   const data = await get(`${apiUrl}/api/articles?${new URLSearchParams({ region, start, hours })}`);
-  return Array.isArray(data?.articles) ? data.articles : [];
+  return { articles: Array.isArray(data?.articles) ? data.articles : [], outlets: typeof data?.outlets === 'number' ? data.outlets : null };
 }
 
 // The articles behind one link of the signal network.

@@ -86,8 +86,8 @@ def _matched(cells):
 
 
 def _hour(ctx, hour):
-    """(hour, stories by region), or (hour, None) if GDELT published nothing for it."""
-    stories, read_any = {r.id: {} for r in REGIONS}, False
+    """(hour, stories by region, outlets by region), with None for both if GDELT published nothing."""
+    stories, outlets, read_any = {r.id: {} for r in REGIONS}, {r.id: set() for r in REGIONS}, False
     for quarter in range(4):
         data = files.download(ctx, hour + quarter * files.STEP)
         if data is None:
@@ -97,7 +97,9 @@ def _hour(ctx, hour):
             key = _key(title) or link  # one story repeated by many outlets counts once
             for region in named:
                 stories[region.id].setdefault(key, _story(region, key, title, link, outlet, at))
-    return hour, stories if read_any else None
+                if outlet:
+                    outlets[region.id].add(outlet)
+    return (hour, stories, outlets) if read_any else (hour, None, None)
 
 
 def _wanted(ctx):
@@ -134,8 +136,8 @@ def _from_files(ctx):
     result = Result()
 
     def save(done):
-        counts, items = [], []
-        for hour, stories in done:
+        counts, items, reported = [], [], []
+        for hour, stories, outlets in done:
             stamp = int(hour.timestamp() // 3600)
             for region in REGIONS:
                 before = seen.setdefault(region.id, {})
@@ -146,12 +148,14 @@ def _from_files(ctx):
                         new[key] = story
                     before[mark] = stamp
                 counts.append((region.id, hour, len(new)))
+                reported.append((region.id, hour, outlets[region.id]))
                 items.extend(_headlines(region, new.values()))
         if done:
             newest = int(done[-1][0].timestamp() // 3600)
             for marks in seen.values():
                 for mark in [m for m, stamp in marks.items() if newest - stamp >= 24]:
                     del marks[mark]
+        ctx.store.save_outlets(reported)  # first, so that a counted hour never lacks them
         ctx.store.save_counts("gdelt_news", counts)
         ctx.store.save_items("gdelt_news", items)
         ctx.store.set_state("news_seen", seen)
@@ -163,9 +167,9 @@ def _from_files(ctx):
         for first in range(0, len(wanted), 24):
             done = []
             try:
-                for hour, stories in pool.map(lambda h: _hour(ctx, h), wanted[first:first + 24]):
+                for hour, stories, outlets in pool.map(lambda h: _hour(ctx, h), wanted[first:first + 24]):
                     if stories is not None:
-                        done.append((hour, stories))
+                        done.append((hour, stories, outlets))
             finally:
                 save(done)
     return result

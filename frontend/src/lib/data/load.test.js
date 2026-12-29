@@ -40,6 +40,6 @@ test('the articles behind a link are asked for by both ids', async () => {
 
 test('the articles from one stretch of time are asked for by region and start', async () => {
   fetch.mockResolvedValueOnce(reply({ articles: [{ title: 't', url: 'https://a.example' }] }));
-  await expect(loadArticles('Red Sea', '2026-12-25T03:00:00+00:00', 24, 'http://api')).resolves.toHaveLength(1);
+  await expect(loadArticles('Red Sea', '2026-12-25T03:00:00+00:00', 24, 'http://api')).resolves.toEqual({ articles: expect.any(Array), outlets: null });
   expect(fetch.mock.calls[0][0]).toBe('http://api/api/articles?region=Red+Sea&start=2026-12-25T03%3A00%3A00%2B00%3A00&hours=24');
 });

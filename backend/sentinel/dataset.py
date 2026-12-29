@@ -6,6 +6,7 @@ from pathlib import Path
 
 from . import scoring
 from .collectors import ALL
+from .history import FAMILIES, figures, hour_of, series as region_series
 from .network import build_network, domains
 from .regions import REGIONS
 from .status import sources
@@ -14,7 +15,6 @@ SAMPLE = Path(__file__).resolve().parent / "sample"
 HOUR = timedelta(hours=1)
 DAY = timedelta(days=1)
 NETWORK_ARTICLES = 40000  # the newest ones; keeps the network quick to build on a small server
-FAMILIES = {"news": ("gdelt_news", "News"), "heat": ("firms", "Heat"), "flights": ("opensky", "Flights"), "internet": ("radar", "Internet")}
 EVENTS = {"quake": "Earthquakes", "disaster": "Disasters", "report": "Reports", "conflict": "Conflict", "outage": "Outages"}
 # ACLED's licence allows publishing only what cannot be turned back into its records, and restricts
 # AI use: its events are counted, never listed or put in a prompt
@@ -26,30 +26,16 @@ def sample(name):
     return json.loads((SAMPLE / f"{name}.json").read_text())
 
 
-def _hour(moment):
-    return moment.replace(minute=0, second=0, microsecond=0)
-
-
-def _series(store, region_id, now):
-    """Hourly values per family, and the latest hour that has news (or this hour)."""
-    since = now - timedelta(days=121)
-    found = {family: dict(store.counts(source, region_id, since)) for family, (source, _) in FAMILIES.items()}
-    latest = max((h for h in found["news"] if h < _hour(now)), default=None)  # the current hour is not finished
-    at = latest if latest and now - latest < timedelta(hours=7) else _hour(now) - HOUR
-    return {family: values for family, values in found.items() if values}, at
-
-
 def _ago(moment, now):
     minutes = max(0, int((now - moment).total_seconds() // 60))
     return f"T-{minutes // 60:02d}:{minutes % 60:02d}"
 
 
 def _hotspot(store, region, now):
-    series, at = _series(store, region.id, now)
+    series, at = region_series(store, region.id, now)
     news = series.get("news", {})
-    score = scoring.attention_score(news, at)
-    agreed = scoring.corroboration(series, at)
-    level = scoring.level(score, agreed)
+    shown = figures(series, at)
+    level = shown["level"]
     found = store.items(region=region.id, since=now - timedelta(days=3), without_kind="news")
     events = [e for e in found if e["source"] not in UNLISTED][:4]
     headlines = store.items(region=region.id, source="gdelt_news", since=now - timedelta(days=1), limit=8 - len(events))
@@ -57,7 +43,7 @@ def _hotspot(store, region, now):
     readings = [(FAMILIES[f][1], scoring.attention_score(v, at)) for f, v in series.items()]
     return {
         "id": region.id, "name": region.name, "region": region.descriptor, "lat": region.lat, "lng": region.lng,
-        "color": LEVEL_COLORS[level], "attentionScore": score, "delta": scoring.change_24h(news, at), "confidence": agreed,
+        "color": LEVEL_COLORS[level], "attentionScore": shown["attention"], "delta": shown["change"], "confidence": shown["corroboration"],
         "threatTier": level, "tags": sorted({EVENTS[e["kind"]] for e in found}),
         "sources": [{"name": name, "value": value, "unit": "%", "accent": "#9ab4ce"} for name, value in readings if value is not None],
         "trend": [news.get(at - HOUR * i, 0) for i in range(15, -1, -1)] if news else [],
@@ -110,12 +96,18 @@ def _daily(values):
     return totals
 
 
-def temporal(store, settings, now):
+SPANS = {"24h": ("24 hours", 24, HOUR, "hour", "%H:00"), "7d": ("7 days", 7, DAY, "day", "%d %b"), "30d": ("30 days", 30, DAY, "day", "%d %b")}
+
+
+def temporal(store, settings, now, span=None, region=None):
+    """Every range, or the one asked for; all regions together, or one of them (live data only)."""
     if not settings.live:
-        return sample("temporal")
-    hourly = {r.id: _series(store, r.id, now)[0] for r in REGIONS}
-    events = store.items(since=now - timedelta(days=31), without_kind="news")
-    latest = max((h for s in hourly.values() for h in s.get("news", {}) if h < _hour(now)), default=None)
+        ranges = sample("temporal")["ranges"]
+        return {"ranges": {span: ranges[span]} if span else ranges}
+    chosen = [region] if region else list(REGIONS)
+    hourly = {r.id: region_series(store, r.id, now)[0] for r in chosen}
+    events = store.items(region=region.id if region else None, since=now - timedelta(days=31), without_kind="news")
+    latest = max((h for s in hourly.values() for h in s.get("news", {}) if h < hour_of(now)), default=None)
 
     def build(label, count, step, key, stamp):
         if latest is None:
@@ -133,7 +125,7 @@ def temporal(store, settings, now):
         def raised(when):
             """The region furthest above its own usual level, if any is above it."""
             best, most = None, 0
-            for r in REGIONS:
+            for r in chosen:
                 values = by_region[r.id].get("news", {})
                 usual, spread = scoring.baseline(values, when)
                 if usual is not None and (values.get(when, 0) - usual) / spread > most:
@@ -156,15 +148,14 @@ def temporal(store, settings, now):
 
         return {
             "label": label, "spikeAt": scoring.SPIKE_AT, "unit": "articles", "stepHours": int(step / HOUR), "series": series_points,
-            "regions": [{"name": r.name, "values": [_rank(by_region[r.id].get("news", {}), when, DAY) for when in points]} for r in REGIONS],
+            "regions": [{"name": r.name, "values": [_rank(by_region[r.id].get("news", {}), when, DAY) for when in points]} for r in chosen],
             "sources": [dict({"label": stamp(when)}, **{key: row[i] for key, (_, row) in found.items()}) for i, when in enumerate(points)],
             "sourceNames": {key: name for key, (name, _) in found.items()},
         }
 
     return {"ranges": {
-        "24h": build("24 hours", 24, HOUR, "hour", lambda t: f"{t:%H:00}"),
-        "7d": build("7 days", 7, DAY, "day", lambda t: f"{t:%d %b}"),
-        "30d": build("30 days", 30, DAY, "day", lambda t: f"{t:%d %b}"),
+        name: build(label, count, step, key, lambda t, form=form: t.strftime(form))
+        for name, (label, count, step, key, form) in SPANS.items() if span in (None, name)
     }}
 
 

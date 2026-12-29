@@ -254,3 +254,22 @@ def test_the_run_record_says_how_much_was_saved(fake_http, store):
     last = store.last_run("gdelt_news")
     assert last["status"] == "ok"
     assert last["items"] == 24 * 5 + 1  # a day of hourly totals for five regions, and one headline
+
+
+def test_counts_the_distinct_outlets_behind_each_hour(fake_http, store):
+    def files(stamp):
+        if stamp == "20261226110000":
+            return zipped(row("https://a.example/1", "Red Sea shipping halted", outlet="a.example"),
+                          row("https://b.example/1", "Red Sea shipping halted", outlet="b.example"),  # a copy of the story
+                          row("https://a.example/2", "Red Sea warning issued", outlet="a.example"))
+        if stamp == "20261226100000":
+            return zipped(row("https://b.example/2", "Red Sea convoy sails", outlet="b.example"),
+                          row("https://c.example/1", "Red Sea port reopens", outlet="c.example"))
+        return zipped(row("https://o.example/1", "Elsewhere", place="Ohio"))
+
+    run(fake_http, store, files)
+    at = NOW.replace(hour=11, minute=0)
+    assert store.outlet_count("red-sea", at, at + timedelta(hours=1)) == 2
+    assert store.outlet_count("red-sea", at - timedelta(hours=1), at + timedelta(hours=1)) == 3  # b.example counts once
+    assert store.outlet_count("red-sea", at - timedelta(hours=2), at - timedelta(hours=1)) == 0  # read, and nothing there
+    assert store.outlet_count("red-sea", NOW - timedelta(days=30), NOW - timedelta(days=29)) is None  # never read

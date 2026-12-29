@@ -2,7 +2,8 @@
 import threading
 import time
 from collections import defaultdict, deque
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from typing import Literal, Optional
 
 from fastapi import APIRouter, FastAPI, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
@@ -55,9 +56,28 @@ def create_app(settings, store, llm=None) -> FastAPI:
     def dashboard():
         return dataset.dashboard(store, settings, now())
 
+    def find_region(name):
+        found = next((r for r in REGIONS if name in (r.id, r.name)), None)
+        if not found:
+            raise HTTPException(404, "unknown region")
+        return found
+
+    @api.get("/hotspots")
+    def hotspots():
+        found = dataset.dashboard(store, settings, now())
+        return {"mode": found["mode"], "hotspots": found["hotspots"]}
+
+    @api.get("/alerts")
+    def alerts():
+        found = dataset.dashboard(store, settings, now())
+        return {"mode": found["mode"], "alerts": found["alerts"]}
+
     @api.get("/temporal")
-    def temporal():
-        return dataset.temporal(store, settings, now())
+    def temporal(span: Optional[Literal["24h", "7d", "30d"]] = Query(None, alias="range"), region: Optional[str] = None):
+        found = find_region(region) if region else None
+        if found and not settings.live:
+            raise HTTPException(422, "sample data has no figures for one region")
+        return dataset.temporal(store, settings, now(), span, found)
 
     @api.get("/network")
     def network():
@@ -71,14 +91,12 @@ def create_app(settings, store, llm=None) -> FastAPI:
 
     @api.get("/articles")
     def articles(region: str, start: datetime, hours: int = Query(1, ge=1, le=24)):
-        found = next((r for r in REGIONS if region in (r.id, r.name)), None)
-        if not found:
-            raise HTTPException(404, "unknown region")
+        found = find_region(region)
         if not 2000 <= start.year <= 2100:
             raise HTTPException(422, "start is out of range")
         if start.tzinfo is None:
             start = start.replace(tzinfo=timezone.utc)
-        return {"articles": dataset.articles(store, found, start, hours)}
+        return {"articles": dataset.articles(store, found, start, hours), "outlets": store.outlet_count(found.id, start, start + timedelta(hours=hours))}
 
     @api.get("/status")
     def status():
