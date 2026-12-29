@@ -131,6 +131,7 @@ def _headlines(region, stories):
 def _from_files(ctx):
     # what has been counted in the last day, so that a story spread over hours counts once
     seen = ctx.store.get_state("news_seen") or {r.id: {} for r in REGIONS}
+    result = Result()
 
     def save(done):
         counts, items = [], []
@@ -154,6 +155,7 @@ def _from_files(ctx):
         ctx.store.save_counts("gdelt_news", counts)
         ctx.store.save_items("gdelt_news", items)
         ctx.store.set_state("news_seen", seen)
+        result.saved += len(counts) + len(items)
 
     wanted = _wanted(ctx)
     with ThreadPoolExecutor(max_workers=8) as pool:
@@ -166,7 +168,7 @@ def _from_files(ctx):
                         done.append((hour, stories))
             finally:
                 save(done)
-    return Result()
+    return result
 
 
 def fetch(ctx):

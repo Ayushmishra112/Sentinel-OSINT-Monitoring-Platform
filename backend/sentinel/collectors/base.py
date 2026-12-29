@@ -15,6 +15,7 @@ class Result:
     items: List[dict] = field(default_factory=list)  # external_id, region, kind, title, url, occurred_at, value, meta
     counts: List[tuple] = field(default_factory=list)  # (region, time, value)
     mentions: List[dict] = field(default_factory=list)  # url, at, entities
+    saved: int = 0  # rows a collector has already stored itself, for the run record
 
 
 @dataclass

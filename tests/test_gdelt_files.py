@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 import requests
 
+from sentinel.collect import run_due
 from sentinel.collectors import gdelt_gkg, gdelt_news
 from sentinel.collectors.base import Context
 from sentinel.regions import region_by_id
@@ -240,3 +241,16 @@ def test_headlines_garbled_by_a_publisher_are_repaired(fake_http, store):
 def test_a_dash_that_lost_its_last_byte_is_put_back(fake_http, store):
     run(fake_http, store, _hours({"261100": [row("https://a.example/1", 'Red Sea patrols grow \u00e2\u20ac" survey')]}))
     assert [i["title"] for i in store.items(region="red-sea")] == ["Red Sea patrols grow \u2013 survey"]
+
+
+def test_the_run_record_says_how_much_was_saved(fake_http, store):
+    def files(url, **kwargs):
+        if url.split("/")[-1].startswith("20261226110000"):
+            return zipped(row("https://a.example/1", "Red Sea shipping halted"))
+        return zipped(row("https://o.example/1", "Elsewhere", place="Ohio"))
+
+    http = fake_http({"lastupdate.txt": LATEST, "gkg.csv.zip": files})
+    run_due(store, Settings.from_env({}), http, [gdelt_news.COLLECTOR], now=NOW, backfill_days=1)
+    last = store.last_run("gdelt_news")
+    assert last["status"] == "ok"
+    assert last["items"] == 24 * 5 + 1  # a day of hourly totals for five regions, and one headline

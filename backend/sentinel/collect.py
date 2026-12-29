@@ -35,7 +35,7 @@ def run_due(store, settings, http, collectors, now=None, force=False, backfill_d
             store.save_items(collector.name, result.items)
             store.save_counts(collector.name, result.counts)
             store.save_mentions(result.mentions)
-            store.record_run(collector.name, now, "ok", "", len(result.items) + len(result.counts) + len(result.mentions))
+            store.record_run(collector.name, now, "ok", "", result.saved + len(result.items) + len(result.counts) + len(result.mentions))
         except Exception as error:  # one source failing must not stop the others
             # Never store the exception text: it can contain keys that were in the address.
             status = getattr(getattr(error, "response", None), "status_code", None)
