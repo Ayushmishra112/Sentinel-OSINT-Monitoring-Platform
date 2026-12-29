@@ -44,5 +44,5 @@ def fetch(ctx):
 
 COLLECTOR = Collector(
     name="gdacs", label="GDACS disaster alerts", family="hazard", requires=(), every_minutes=60,
-    credit="Global Disaster Alert and Coordination System, GDACS", url="https://www.gdacs.org/", licence="Free data; check the terms of use", fetch=fetch,
+    credit="Global Disaster Alert and Coordination System, GDACS", url="https://www.gdacs.org/", licence="EU content is CC BY 4.0: credit and note changes", fetch=fetch,
 )

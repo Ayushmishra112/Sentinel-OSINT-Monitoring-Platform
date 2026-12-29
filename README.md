@@ -82,7 +82,7 @@ Open `http://localhost:3000`. In development the app looks for the backend at `h
 | [GDACS](https://www.gdacs.org/) | Disaster alerts | Nothing |
 | [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov/) | Heat detections | `FIRMS_MAP_KEY` (free) |
 | [Cloudflare Radar](https://radar.cloudflare.com/) | Internet outages | `CLOUDFLARE_API_TOKEN` (free, non-commercial) |
-| [ReliefWeb](https://reliefweb.int/) | Humanitarian reports | `RELIEFWEB_APPNAME` (approval needed) |
+| [ReliefWeb](https://reliefweb.int/) | Humanitarian reports | `RELIEFWEB_APPNAME` (approval needed; [terms](docs/sources.md) restrict republishing) |
 | [ACLED](https://acleddata.com/) | Conflict events, counted but not listed | `ACLED_EMAIL`, `ACLED_PASSWORD` (commercial use is paid) |
 | [OpenSky](https://opensky-network.org/) | Aircraft counts | `OPENSKY_CLIENT_ID`, `OPENSKY_CLIENT_SECRET` (ask permission first) |
 | Gemini | Summaries | `GEMINI_API_KEY` (paid per use) |

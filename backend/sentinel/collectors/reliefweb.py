@@ -30,5 +30,5 @@ def fetch(ctx):
 
 COLLECTOR = Collector(
     name="reliefweb", label="ReliefWeb reports", family="humanitarian", requires=("reliefweb_appname",), every_minutes=180,
-    credit="ReliefWeb (UN OCHA)", url="https://reliefweb.int/", licence="Reports belong to their sources; follow ReliefWeb's terms", fetch=fetch,
+    credit="ReliefWeb (UN OCHA)", url="https://reliefweb.int/", licence="Personal, non-commercial use only; ask ReliefWeb before publishing", fetch=fetch,
 )
