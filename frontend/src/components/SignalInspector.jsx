@@ -57,14 +57,14 @@ function SelectedNodeCard({ selectedNode, connected, domainMap, byId, onClear })
 function ConnectedSignalsList({ selectedNode, connected, domainMap, byId }) {
   if (!connected) return null;
   const ids = [...connected].filter((id) => id !== selectedNode.id);
-  const sample = ids.slice(0, 24);
-  const overflow = ids.length - sample.length;
+  const first = ids.slice(0, 24);
+  const overflow = ids.length - first.length;
 
   return (
     <div>
-      <div className="text-[10px] text-[#5e6773] tracking-[0.08em] uppercase mb-2">Connected signals (sample)</div>
+      <div className="text-[10px] text-[#5e6773] tracking-[0.08em] uppercase mb-2">Connected signals</div>
       <div className="space-y-1 max-h-[220px] overflow-y-auto pr-1">
-        {sample.map((id) => {
+        {first.map((id) => {
           const n = byId.get(id);
           if (!n) return null;
           return (

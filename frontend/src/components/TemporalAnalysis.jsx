@@ -14,6 +14,7 @@ import {
 } from 'recharts';
 import DataGate from './DataGate';
 import SpikeArticles from './SpikeArticles';
+import SourceCredit from './SourceCredit';
 import { API_URL } from '../lib/data/load';
 import { useResource } from '../lib/data/useResource';
 import { analyse } from '../lib/temporalModel';
@@ -123,6 +124,7 @@ function TemporalView({ ranges }) {
       <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between mb-6">
         <div className="min-w-0">
           <h2 className="text-[20px] text-[#eef2f7] font-light tracking-tight">Temporal Analysis</h2>
+          <SourceCredit className="mt-1" />
           <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Region">
             <button type="button" data-testid="region-all" aria-pressed={!region} onClick={() => setRegion(null)} className={chip(!region)}>All regions</button>
             {range.regions.map((r) => (

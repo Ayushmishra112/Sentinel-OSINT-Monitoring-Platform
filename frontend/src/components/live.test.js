@@ -8,6 +8,7 @@ import NarrowBar from './NarrowBar';
 import AlertTicker from './AlertTicker';
 import DataGate from './DataGate';
 import SourcesView from './SourcesView';
+import SourceCredit from './SourceCredit';
 import { DashboardContext } from '../lib/data/dashboard';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -81,4 +82,15 @@ test('a real alert links to where it came from', () => {
   expect(view.host.querySelector('a[href="https://quake.example"]')).not.toBeNull();
   expect(view.host.querySelector('a[href^="javascript"]')).toBeNull();
   view.done();
+});
+
+test('live figures credit GDELT with a link, and sample figures do not claim it', () => {
+  const live = render(<SourceCredit />);
+  const link = live.host.querySelector('a');
+  expect(link.getAttribute('href')).toBe('https://www.gdeltproject.org/');
+  expect(live.text).toContain('News data: The GDELT Project');
+  live.done();
+  const sample = render(<SourceCredit />, { ...empty, mode: 'sample' });
+  expect(sample.text).toBe('');
+  sample.done();
 });

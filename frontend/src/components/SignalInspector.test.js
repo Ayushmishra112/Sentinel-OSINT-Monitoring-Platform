@@ -19,6 +19,7 @@ test('a selected signal lists what it is connected to', () => {
     />,
   ));
   expect(host.textContent).toContain('Beta');
+  expect(host.textContent).not.toMatch(/sample/i); // it shows real links too: the word would read as made-up data
   act(() => root.unmount());
   host.remove();
 });

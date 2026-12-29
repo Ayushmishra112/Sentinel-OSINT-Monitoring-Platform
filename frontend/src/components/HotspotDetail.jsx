@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { AreaChart, Area, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, ReferenceLine } from 'recharts';
 import { useDashboard } from '../lib/data/dashboard';
+import SourceCredit from './SourceCredit';
 import { API_URL } from '../lib/data/load';
 import { mergeIntel } from '../lib/mergeIntel';
 import { getSummary, cachedSummary } from '../lib/intelApi';
@@ -165,6 +166,8 @@ export default function HotspotDetail({ hotspotId, layout, onClose }) {
                 </div>
               ))}
             </div>
+
+            <SourceCredit className="px-6 py-2 border-b border-[rgba(221,227,234,0.05)]" />
 
             {/* AI intel */}
             <div className="px-6 pt-6 pb-6 border-b border-[rgba(221,227,234,0.06)]">

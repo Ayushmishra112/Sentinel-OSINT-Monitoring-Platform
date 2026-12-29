@@ -9,6 +9,7 @@ import { useViewport } from '../lib/layout';
 import StarMap from './network/StarMap';
 import NetworkPanel from './network/NetworkPanel';
 import Explorer3D from './network/Explorer3D';
+import SourceCredit from './SourceCredit';
 
 const SHORT = {
   cyber: 'Cyber', military: 'Military', economic: 'Economic', political: 'Political', energy: 'Energy', health: 'Biosecurity',
@@ -168,7 +169,8 @@ function Network({ data }) {
       </div>
 
       {mode === '3d' ? (
-        <div className="flex-1 min-h-0">
+        <div className="flex-1 min-h-0 relative">
+          <SourceCredit className="absolute top-8 left-4 z-10" />
           <Explorer3D graph={graph} selected={selected} onSelect={select3d} narrow={narrow} />
         </div>
       ) : (
@@ -190,6 +192,7 @@ function Network({ data }) {
           </div>
           <div className="flex-1 min-h-0 flex relative">
             <div className="flex-1 min-w-0 relative">
+              <SourceCredit className="absolute top-2 left-3 z-10" />
               <StarMap
                 universe={universe}
                 labels={labels}
