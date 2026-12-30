@@ -1,0 +1,126 @@
+{
+ "type": "FeatureCollection",
+ "_recorded_from": "usgs/libcomcat, tests/libcomcat/cassettes (public domain, CC0): replies from earthquake.usgs.gov",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": 6.2,
+    "place": "40 km N of Axum, Ethiopia",
+    "time": -1712763913000,
+    "updated": 1594387354969,
+    "tz": null,
+    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/iscgem913942",
+    "detail": "https://earthquake.usgs.gov/fdsnws/event/1/query?eventid=iscgem913942&format=geojson",
+    "felt": null,
+    "cdi": null,
+    "mmi": 7.522,
+    "alert": null,
+    "status": "automatic",
+    "tsunami": 0,
+    "sig": 591,
+    "net": "iscgem",
+    "code": "913942",
+    "ids": ",iscgem913942,",
+    "sources": ",iscgem,",
+    "types": ",origin,shakemap,",
+    "nst": null,
+    "dmin": null,
+    "rms": null,
+    "gap": null,
+    "magType": "mw",
+    "type": "earthquake",
+    "title": "M 6.2 - 40 km N of Axum, Ethiopia"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     38.688,
+     14.484,
+     10
+    ]
+   },
+   "id": "iscgem913942"
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": 6.7,
+    "place": "1km NNW of Reseda, CA",
+    "time": 758809855390,
+    "updated": 1597400716254,
+    "tz": null,
+    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/ci3144585",
+    "detail": "https://earthquake.usgs.gov/fdsnws/event/1/query?eventid=ci3144585&format=geojson",
+    "felt": 10128,
+    "cdi": 8.7,
+    "mmi": 8.794,
+    "alert": null,
+    "status": "reviewed",
+    "tsunami": 0,
+    "sig": 1561,
+    "net": "ci",
+    "code": "3144585",
+    "ids": ",cinorthrid,choy19940117123055,gcmtc011794b,ci3144585,usp00066k9,iscgem189275,gcmt19940117123055,atlas19940117123055,",
+    "sources": ",ci,choy,gcmt,ci,us,iscgem,gcmt,atlas,",
+    "types": ",associate,dyfi,focal-mechanism,general-link,ground-failure,impact-text,nearby-cities,origin,phase-data,shakemap,trump-shakemap,",
+    "nst": 0,
+    "dmin": null,
+    "rms": 0.31,
+    "gap": 29.7,
+    "magType": "mw",
+    "type": "earthquake",
+    "title": "M 6.7 - 1km NNW of Reseda, CA"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -118.537,
+     34.213,
+     18.202
+    ]
+   },
+   "id": "ci3144585"
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": 0.1,
+    "place": "12km ESE of Anza, CA",
+    "time": 1483802145430,
+    "updated": 1486589974477,
+    "tz": null,
+    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/ci37149948",
+    "detail": "https://earthquake.usgs.gov/fdsnws/event/1/query?eventid=ci37149948&format=geojson",
+    "felt": null,
+    "cdi": null,
+    "mmi": null,
+    "alert": null,
+    "status": "reviewed",
+    "tsunami": 0,
+    "sig": 0,
+    "net": "ci",
+    "code": "37149948",
+    "ids": ",ci37149948,",
+    "sources": ",ci,",
+    "types": ",nearby-cities,origin,phase-data,scitech-link,",
+    "nst": 14,
+    "dmin": 0.04742,
+    "rms": 0.06,
+    "gap": 108,
+    "magType": "ml",
+    "type": "earthquake",
+    "title": "M 0.1 - 12km ESE of Anza, CA"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -116.5493333,
+     33.512,
+     7.37
+    ]
+   },
+   "id": "ci37149948"
+  }
+ ]
+}

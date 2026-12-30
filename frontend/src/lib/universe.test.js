@@ -1,7 +1,7 @@
 import { GRAPH_NODES_DENSE as NODES, GRAPH_LINKS_DENSE as LINKS, DOMAINS } from '../data/networkGraphDense';
 import { buildUniverse, turnUniverse, fitCamera, toScreen, toWorld, zoomAt, pickStar } from './universe';
 
-const universe = buildUniverse(NODES, LINKS);
+const universe = buildUniverse(NODES, LINKS, DOMAINS);
 const galaxy = Object.fromEntries(universe.galaxies.map((g) => [g.id, g]));
 const apart = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -10,7 +10,7 @@ describe('the star map layout', () => {
     expect(universe.stars).toHaveLength(NODES.length);
     expect(new Set(universe.stars.map((s) => s.id)).size).toBe(NODES.length);
     universe.stars.forEach((s) => expect(Number.isFinite(s.x + s.y)).toBe(true));
-    expect(buildUniverse(NODES, LINKS).stars[700]).toEqual(universe.stars[700]);
+    expect(buildUniverse(NODES, LINKS, DOMAINS).stars[700]).toEqual(universe.stars[700]);
   });
 
   it('gathers each domain into its own cluster', () => {
@@ -79,5 +79,48 @@ describe('the camera', () => {
     const camera = { x: star.x, y: star.y, k: 8 };
     expect(pickStar(universe, camera, { x: 450, y: 300 }, 900, 600).id).toBe(star.id);
     expect(pickStar(universe, { x: 99999, y: 99999, k: 1 }, { x: 450, y: 300 }, 900, 600)).toBeNull();
+  });
+});
+
+describe('a small live network', () => {
+  const domains = [
+    { id: 'alpha', label: 'Alpha' },
+    { id: 'beta', label: 'Beta' },
+    { id: 'empty', label: 'Empty' },
+  ];
+  const nodes = [
+    { id: 'a', name: 'a', domain: 'alpha', isAnchor: true, val: 11 },
+    { id: 'b', name: 'b', domain: 'alpha', isAnchor: false, val: 2 },
+    { id: 'c', name: 'c', domain: 'beta', isAnchor: true, val: 11 },
+  ];
+
+  it('is laid out from the domains it comes with', () => {
+    const small = buildUniverse(nodes, [{ source: 'a', target: 'b' }, { source: 'b', target: 'c' }], domains);
+    expect(small.galaxies.map((g) => g.id).sort()).toEqual(['alpha', 'beta']);
+    small.stars.forEach((s) => expect(Number.isFinite(s.x + s.y)).toBe(true));
+  });
+});
+
+describe('a few hundred signals or fewer', () => {
+  const domains = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id, label: id }));
+  const nodes = domains.flatMap((d) => Array.from({ length: 16 }, (_, i) => ({ id: `${d.id}${i}`, name: `${d.id}${i}`, domain: d.id, isAnchor: i < 2, val: 3 })));
+  // everything linked to everything in the next domain round
+  const links = nodes.flatMap((n, i) => nodes.slice(i + 1).filter((m, j) => (i + j) % 5 === 0).map((m) => ({ source: n.id, target: m.id })));
+
+  it('keeps the clusters apart instead of piling them up', () => {
+    const { galaxies } = buildUniverse(nodes, links, domains);
+    galaxies.forEach((a, i) => galaxies.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(120)));
+  });
+});
+
+describe('a network with very many links, as real news gives', () => {
+  const domains = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((id) => ({ id, label: id }));
+  const nodes = domains.flatMap((d) => Array.from({ length: 120 }, (_, i) => ({ id: `${d.id}${i}`, name: `${d.id}${i}`, domain: d.id, isAnchor: i < 8, val: 3 })));
+  // about 150 links between every pair of clusters
+  const links = nodes.flatMap((n, i) => [97, 131, 253, 389].map((step) => ({ source: n.id, target: nodes[(i + step) % nodes.length].id })));
+
+  it('still keeps the clusters apart', () => {
+    const { galaxies } = buildUniverse(nodes, links, domains);
+    galaxies.forEach((a, i) => galaxies.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan((a.radius + b.radius) * 0.9)));
   });
 });

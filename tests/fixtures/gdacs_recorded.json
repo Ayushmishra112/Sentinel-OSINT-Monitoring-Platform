@@ -1,0 +1,58 @@
+{
+ "type": "FeatureCollection",
+ "_recorded_from": "IFRCGo/pystac-monty, tests/data-files/gdacs (Apache-2.0): events from gdacs.org, fields trimmed",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     114.5,
+     22.9
+    ]
+   },
+   "properties": {
+    "eventtype": "TC",
+    "eventid": 1001294,
+    "name": "Tropical Cyclone NOUL-26",
+    "alertlevel": "Orange",
+    "fromdate": "2026-07-23T06:00:00",
+    "todate": "2026-07-26T00:00:00",
+    "datemodified": "2026-07-27T00:37:14",
+    "url": {
+     "geometry": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=TC&eventid=1001294&episodeid=13",
+     "report": "https://www.gdacs.org/report.aspx?eventid=1001294&episodeid=13&eventtype=TC",
+     "media": "https://www.gdacs.org/gdacsapi/api/emm/getemmnewsbykey?eventtype=TC&eventid=1001294",
+     "eventnews": "https://www.gdacs.org/gdacsapi/api/news/getnewsbygdacskey?eventtype=TC&eventid=1001294"
+    },
+    "htmldescription": "Orange Tropical Cyclone NOUL-26 in China, Philippines from: 23 Jul 2026  to: 26 Jul 2026 ."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -53.808,
+     -24.245
+    ]
+   },
+   "properties": {
+    "eventtype": "DR",
+    "eventid": 1016449,
+    "name": "Drought in Argentina, Bolivia, Brazil, Paraguay",
+    "alertlevel": "Green",
+    "fromdate": "2023-06-11T00:00:00",
+    "todate": "2026-05-10T00:00:00",
+    "datemodified": "2026-06-03T13:07:01",
+    "url": {
+     "geometry": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=DR&eventid=1016449&episodeid=7",
+     "report": "https://www.gdacs.org/report.aspx?eventid=1016449&episodeid=7&eventtype=DR",
+     "media": "https://www.gdacs.org/gdacsapi/api/emm/getemmnewsbykey?eventtype=DR&eventid=1016449",
+     "eventnews": "https://www.gdacs.org/gdacsapi/api/news/getnewsbygdacskey?eventtype=DR&eventid=1016449"
+    },
+    "htmldescription": "Green Drought in Argentina, Bolivia, Brazil, Paraguay from: 11 Jun 2023  to: 10 May 2026 ."
+   }
+  }
+ ]
+}

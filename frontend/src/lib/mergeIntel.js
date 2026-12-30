@@ -1,22 +1,18 @@
-// What the detail panel shows: model output if there is any, else the prewritten text.
-export function mergeIntel(staticIntel, llmIntel) {
-  if (!llmIntel) {
-    return {
-      headline: staticIntel?.headline || '',
-      body: staticIntel?.body || [],
-      rationale: staticIntel?.rationale || [],
-      extended_rationale: [],
-      model: 'static',
-      source: 'static',
-    };
+// What the detail panel shows: the model's summary if there is one, else the
+// prewritten sample text. Each statement is { text, cites }.
+const plain = (text) => ({ text, cites: [] });
+
+export function mergeIntel(prewritten, summary) {
+  if (summary) {
+    // Nothing is borrowed from the prewritten text: it would appear under the model's name.
+    return { source: 'llm', model: summary.model, headline: summary.headline, body: summary.body || [], rationale: summary.rationale || [] };
   }
-  // Nothing is borrowed from the prewritten text: it would appear under the model's name.
+  if (!prewritten) return { source: 'none', model: null, headline: null, body: [], rationale: [] };
   return {
-    headline: llmIntel.headline,
-    body: llmIntel.body || [],
-    rationale: llmIntel.rationale || [],
-    extended_rationale: llmIntel.extended_rationale || [],
-    model: llmIntel.model,
-    source: 'llm',
+    source: 'static',
+    model: 'static',
+    headline: prewritten.headline ? plain(prewritten.headline) : null,
+    body: (prewritten.body || []).map(plain),
+    rationale: (prewritten.rationale || []).map(plain),
   };
 }

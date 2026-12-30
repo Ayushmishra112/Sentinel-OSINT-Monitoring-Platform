@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Globe from 'react-globe.gl';
 import { motion } from 'framer-motion';
-import { HOTSPOTS, ATTENTION_ARCS } from '../data/hotspots';
-import { formatDelta } from '../lib/format';
+import { useDashboard } from '../lib/data/dashboard';
+import { formatDelta, formatScore, formatShare, levelName, pointSize } from '../lib/format';
 
 export default function GlobeView({ selectedId, onSelect, focusKey, coveredRight = 0, coveredBottom = 0 }) {
   const globeRef = useRef();
@@ -11,6 +11,11 @@ export default function GlobeView({ selectedId, onSelect, focusKey, coveredRight
   const [ready, setReady] = useState(false);
   const shiftRef = useRef({ x: 0, y: 0 });
   const readoutRef = useRef();
+  const { mode, hotspots, arcs } = useDashboard();
+  const sample = mode === 'sample';
+  // the camera follows a choice, not each refresh of the figures
+  const hotspotsRef = useRef(hotspots);
+  hotspotsRef.current = hotspots;
 
   // Written straight to the DOM: this fires on every frame while the globe turns.
   const showCentre = useCallback(({ lat, lng }) => {
@@ -48,7 +53,7 @@ export default function GlobeView({ selectedId, onSelect, focusKey, coveredRight
 
   useEffect(() => {
     if (!globeRef.current || !selectedId) return;
-    const h = HOTSPOTS.find((x) => x.id === selectedId);
+    const h = hotspotsRef.current.find((x) => x.id === selectedId);
     if (!h) return;
     const controls = globeRef.current.controls();
     if (controls) controls.autoRotate = false;
@@ -91,16 +96,14 @@ export default function GlobeView({ selectedId, onSelect, focusKey, coveredRight
   }, [coveredRight, coveredBottom, size.width, size.height]);
 
   const ringsData = useMemo(
-    () => HOTSPOTS.map((h) => ({ lat: h.lat, lng: h.lng, color: h.color, maxR: 3.2, propagationSpeed: 1.0, repeatPeriod: 2800 })),
-    []
+    () => hotspots.map((h) => ({ lat: h.lat, lng: h.lng, color: h.color, maxR: 3.2, propagationSpeed: 1.0, repeatPeriod: 2800 })),
+    [hotspots]
   );
 
   const pointsData = useMemo(
-    () => HOTSPOTS.map((h) => ({ ...h, size: 0.4 + (h.attentionScore - 60) / 60 })),
-    []
+    () => hotspots.map((h) => ({ ...h, size: pointSize(h.attentionScore) })),
+    [hotspots]
   );
-
-  const arcsData = useMemo(() => ATTENTION_ARCS, []);
 
   return (
     <div ref={wrapRef} className="relative w-full h-full overflow-hidden" data-testid="globe-view">
@@ -119,8 +122,8 @@ export default function GlobeView({ selectedId, onSelect, focusKey, coveredRight
         transition={{ delay: 0.4, duration: 0.8 }}
         className="hidden lg:block absolute top-5 left-6 text-[10.5px] text-[#8a7e63] tracking-[0.06em] pointer-events-none z-10 space-y-1"
       >
-        <div className="uppercase">Sample hotspots</div>
-        <div className="text-[#848e9b]">Positions and scores are made up</div>
+        <div className="uppercase">{sample ? 'Sample hotspots' : 'Tracked regions'}</div>
+        <div className="text-[#848e9b]">{sample ? 'Positions and scores are made up' : 'Scores come from collected news'}</div>
       </motion.div>
       <motion.div
         initial={{ opacity: 0, y: -4 }}
@@ -129,7 +132,7 @@ export default function GlobeView({ selectedId, onSelect, focusKey, coveredRight
         style={{ visibility: coveredRight ? 'hidden' : 'visible' }}
         className="hidden lg:block absolute top-5 right-6 text-[10.5px] text-[#8a7e63] tracking-[0.06em] pointer-events-none z-10 text-right space-y-1"
       >
-        <div className="uppercase tabular-nums">{HOTSPOTS.length} hotspots · {ATTENTION_ARCS.length} sample links</div>
+        <div className="uppercase tabular-nums">{sample ? `${hotspots.length} hotspots · ${arcs.length} sample links` : `${hotspots.length} regions`}</div>
       </motion.div>
 
       {/* Bottom-center grid coordinates ribbon */}
@@ -173,7 +176,7 @@ export default function GlobeView({ selectedId, onSelect, focusKey, coveredRight
           pointColor={(d) => d.color}
           pointResolution={8}
           pointsMerge={false}
-          pointLabel={(d) => `<div style="font-family:Inter,sans-serif;font-size:12px;color:#dde3ea;padding:10px 12px;background:rgba(16,20,26,0.94);border:1px solid rgba(221,227,234,0.12);border-radius:2px;box-shadow:0 20px 50px rgba(0,0,0,0.6);min-width:200px;backdrop-filter:blur(8px)"><div style="font-weight:500;letter-spacing:0.005em">${d.name}</div><div style="color:rgba(221,227,234,0.55);margin-top:3px;font-size:11px">${d.region}</div><div style="margin-top:10px;color:rgba(221,227,234,0.7);font-size:11px">Attention <span style="color:#eaf0f6">${d.attentionScore.toFixed(1)}</span> · Δ <span style="color:#9ab4ce">${formatDelta(d.delta)}</span></div><div style="color:rgba(221,227,234,0.55);font-size:11px">Confidence ${Math.round(d.confidence * 100)}% · ${d.threatTier.charAt(0) + d.threatTier.slice(1).toLowerCase()}</div><div style="margin-top:10px;color:#7e95ab;font-size:9.5px;letter-spacing:0.1em;text-transform:uppercase">Click to focus</div></div>`}
+          pointLabel={(d) => `<div style="font-family:Inter,sans-serif;font-size:12px;color:#dde3ea;padding:10px 12px;background:rgba(16,20,26,0.94);border:1px solid rgba(221,227,234,0.12);border-radius:2px;box-shadow:0 20px 50px rgba(0,0,0,0.6);min-width:200px;backdrop-filter:blur(8px)"><div style="font-weight:500;letter-spacing:0.005em">${d.name}</div><div style="color:rgba(221,227,234,0.55);margin-top:3px;font-size:11px">${d.region}</div><div style="margin-top:10px;color:rgba(221,227,234,0.7);font-size:11px">Attention <span style="color:#eaf0f6">${formatScore(d.attentionScore)}</span> · Δ <span style="color:#9ab4ce">${formatDelta(d.delta)}</span></div><div style="color:rgba(221,227,234,0.55);font-size:11px">Corroboration ${formatShare(d.confidence)} · ${levelName(d.threatTier)}</div><div style="margin-top:10px;color:#7e95ab;font-size:9.5px;letter-spacing:0.1em;text-transform:uppercase">Click to focus</div></div>`}
           onPointClick={(d) => onSelect && onSelect(d.id)}
           onPointHover={(d) => {
             if (wrapRef.current) wrapRef.current.style.cursor = d ? 'pointer' : 'default';
@@ -192,7 +195,7 @@ export default function GlobeView({ selectedId, onSelect, focusKey, coveredRight
           ringRepeatPeriod="repeatPeriod"
           ringAltitude={0.004}
           // arcs (thin & restrained)
-          arcsData={arcsData}
+          arcsData={arcs}
           arcColor={(d) => d.color}
           arcDashLength={0.5}
           arcDashGap={2.4}

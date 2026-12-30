@@ -1,0 +1,106 @@
+{
+ "type": "FeatureCollection",
+ "_recorded_from": "gdacs.org geteventlist/SEARCH on 2026-12-28 (credit: Global Disaster Alert and Coordination System, GDACS); four events, fields trimmed",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     107.999,
+     13.746
+    ]
+   },
+   "properties": {
+    "eventtype": "DR",
+    "eventid": 1018545,
+    "name": "Drought in Brunei, Indonesia, Cambodia, Laos, Malaysia, Papua New Guinea, Philippines, Vietnam",
+    "alertlevel": "Orange",
+    "fromdate": "2026-03-21T00:00:00",
+    "todate": "2026-12-26T00:00:00",
+    "datemodified": "2026-12-28T05:57:11",
+    "url": {
+     "geometry": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=DR&eventid=1018545&episodeid=25",
+     "report": "https://www.gdacs.org/report.aspx?eventid=1018545&episodeid=25&eventtype=DR",
+     "details": "https://www.gdacs.org/gdacsapi/api/events/geteventdata?eventtype=DR&eventid=1018545"
+    },
+    "htmldescription": "Orange Drought in Brunei, Indonesia, Cambodia, Laos, Malaysia, Papua New Guinea, Philippines, Vietnam from: 21 Mar 2026  to: 26 Dec 2026 ."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     120.9975,
+     14.0106
+    ]
+   },
+   "properties": {
+    "eventtype": "VO",
+    "eventid": 1000151,
+    "name": "Eruption  Taal",
+    "alertlevel": "Orange",
+    "fromdate": "2026-10-08T10:29:00",
+    "todate": "2026-10-08T10:29:00",
+    "datemodified": "2026-10-08T13:02:20",
+    "url": {
+     "geometry": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=VO&eventid=1000151&episodeid=1",
+     "report": "https://www.gdacs.org/report.aspx?eventid=1000151&episodeid=1&eventtype=VO",
+     "details": "https://www.gdacs.org/gdacsapi/api/events/geteventdata?eventtype=VO&eventid=1000151"
+    },
+    "htmldescription": "Orange Eruption Taal in Philippines at: 08 Oct 2026 10:29."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     105.6369,
+     29.0843
+    ]
+   },
+   "properties": {
+    "eventtype": "EQ",
+    "eventid": 1584449,
+    "name": "Earthquake in China",
+    "alertlevel": "Orange",
+    "fromdate": "2026-12-26T08:58:07",
+    "todate": "2026-12-26T08:58:07",
+    "datemodified": "2026-12-26T10:02:30",
+    "url": {
+     "geometry": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=EQ&eventid=1584449&episodeid=1754545",
+     "report": "https://www.gdacs.org/report.aspx?eventid=1584449&episodeid=1754545&eventtype=EQ",
+     "details": "https://www.gdacs.org/gdacsapi/api/events/geteventdata?eventtype=EQ&eventid=1584449"
+    },
+    "htmldescription": "Orange M 5.1 Earthquake in China at: 26 Dec 2026 08:58:07."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -79.547,
+     9.161
+    ]
+   },
+   "properties": {
+    "eventtype": "DR",
+    "eventid": 1023877,
+    "name": "Drought in Aruba, Bolivia, Brazil, Colombia, , Ecuador, Guyana, Panama, Peru, Suriname, Trinidad  and  Tobago, Venezuela",
+    "alertlevel": "Orange",
+    "fromdate": "2026-04-21T00:00:00",
+    "todate": "2026-12-26T00:00:00",
+    "datemodified": "2026-12-28T05:57:05",
+    "url": {
+     "geometry": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=DR&eventid=1023877&episodeid=19",
+     "report": "https://www.gdacs.org/report.aspx?eventid=1023877&episodeid=19&eventtype=DR",
+     "details": "https://www.gdacs.org/gdacsapi/api/events/geteventdata?eventtype=DR&eventid=1023877"
+    },
+    "htmldescription": "Orange Drought in Aruba, Bolivia, Brazil, Colombia, , Ecuador, Guyana, Panama, Peru, Suriname, Trinidad  and  Tobago, Venezuela from: 21 Apr 2026  to: 26 Dec 2026 ."
+   }
+  }
+ ]
+}

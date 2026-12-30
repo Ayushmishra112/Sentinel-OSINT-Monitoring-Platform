@@ -1,8 +1,8 @@
 import React, { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import MiniSparkline from './MiniSparkline';
-import { HOTSPOTS } from '../data/hotspots';
-import { formatDelta } from '../lib/format';
+import { useDashboard } from '../lib/data/dashboard';
+import { formatDelta, formatScore, formatShare } from '../lib/format';
 import useBookmarks from '../hooks/useBookmarks';
 
 const tierDot = (t) => {
@@ -17,12 +17,13 @@ const tierDot = (t) => {
 export default function RightPanel({ onSelect, selectedId, className = 'h-full w-[320px] shrink-0 border-l' }) {
   const { has: isBookmarked, toggle: toggleBookmark, bookmarks } = useBookmarks();
   const [filter, setFilter] = useState('all');
+  const { hotspots } = useDashboard();
 
   const sorted = useMemo(() => {
-    const base = [...HOTSPOTS].sort((a, b) => b.attentionScore - a.attentionScore);
+    const base = [...hotspots].sort((a, b) => (b.attentionScore ?? -1) - (a.attentionScore ?? -1));
     if (filter === 'bookmarked') return base.filter((h) => isBookmarked(h.id));
     return base;
-  }, [filter, isBookmarked]);
+  }, [filter, isBookmarked, hotspots]);
 
   return (
     <div
@@ -43,7 +44,7 @@ export default function RightPanel({ onSelect, selectedId, className = 'h-full w
       {/* filter underline buttons */}
       <div className="flex items-center gap-5 text-[11px] -mt-2">
         {[
-          { id: 'all', label: 'All', count: HOTSPOTS.length },
+          { id: 'all', label: 'All', count: hotspots.length },
           { id: 'bookmarked', label: 'Saved', count: bookmarks.length },
         ].map((p) => {
           const active = filter === p.id;
@@ -112,15 +113,15 @@ export default function RightPanel({ onSelect, selectedId, className = 'h-full w
                     <div className="mt-3 flex items-end gap-5 tabular-nums">
                       <div>
                         <div className="text-[9.5px] text-[#5e6773] tracking-[0.08em] uppercase">Attention</div>
-                        <div className="text-[#eaf0f6] text-[20px] font-extralight leading-none mt-1">{h.attentionScore.toFixed(1)}</div>
+                        <div className="text-[#eaf0f6] text-[20px] font-extralight leading-none mt-1">{formatScore(h.attentionScore)}</div>
                       </div>
                       <div>
                         <div className="text-[9.5px] text-[#5e6773] tracking-[0.08em] uppercase">Δ 24h</div>
                         <div className="text-[#9ab4ce] text-[20px] font-extralight leading-none mt-1">{formatDelta(h.delta)}</div>
                       </div>
                       <div>
-                        <div className="text-[9.5px] text-[#5e6773] tracking-[0.08em] uppercase">Conf</div>
-                        <div className="text-[#b8c2cf] text-[20px] font-extralight leading-none mt-1">{Math.round(h.confidence * 100)}%</div>
+                        <div className="text-[9.5px] text-[#5e6773] tracking-[0.08em] uppercase">Corr</div>
+                        <div className="text-[#b8c2cf] text-[20px] font-extralight leading-none mt-1">{formatShare(h.confidence)}</div>
                       </div>
                     </div>
                   </div>

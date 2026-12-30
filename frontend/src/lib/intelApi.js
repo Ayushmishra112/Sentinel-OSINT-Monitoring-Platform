@@ -1,49 +1,33 @@
+// Asks the server for a region's summary. The server writes it from what it has
+// collected; the browser sends only the region's id.
 import axios from 'axios';
+import { API_URL } from './data/load';
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || (process.env.NODE_ENV === 'development' ? 'http://localhost:8000' : window.location.origin);
-const API = `${BACKEND_URL}/api`;
+const results = new Map(); // region and hour -> reply with a summary
+const pending = new Map();
+const keyFor = (id) => `${id}:${new Date().toISOString().slice(0, 13)}`; // the server writes one an hour
 
-// Model output is kept per hotspot until the page is reloaded. Failures are not.
-const results = new Map(); // hotspot id -> summary
-const pending = new Map(); // hotspot id -> promise
+export const cachedSummary = (id) => results.get(keyFor(id));
+export const forgetSummaries = () => { results.clear(); pending.clear(); };
 
-export const cachedIntel = (hotspotId) => results.get(hotspotId);
-
-// Generate an LLM-powered intelligence summary for a hotspot.
-// Returns server response shape: { headline, body[], rationale[], extended_rationale[], model, generated_at }
-// Returns null when the server had no model output (no API key, or the model call failed):
-// its generic fallback text is not live, and the local summaries are better.
-export function generateIntelSummary(hotspot, recentEvents = []) {
-  const { id } = hotspot;
-  if (results.has(id)) return Promise.resolve(results.get(id));
-  if (!pending.has(id)) {
-    const request = requestSummary(hotspot, recentEvents)
-      .then((data) => {
-        if (data) results.set(id, data);
-        return data;
-      })
-      .finally(() => pending.delete(id));
-    pending.set(id, request);
-  }
-  return pending.get(id);
+async function request(id, apiUrl) {
+  const { data } = await axios.post(`${apiUrl}/api/regions/${encodeURIComponent(id)}/summary`, null, { timeout: 40000 });
+  if (!data || !Array.isArray(data.evidence)) throw new Error('the server did not return a summary reply');
+  return data;
 }
 
-async function requestSummary(hotspot, recentEvents) {
-  const payload = {
-    hotspot_id: hotspot.id,
-    region: hotspot.name,
-    region_descriptor: hotspot.region,
-    attention_score: hotspot.attentionScore,
-    delta_pct: hotspot.delta,
-    confidence: hotspot.confidence,
-    threat_tier: hotspot.threatTier,
-    tags: hotspot.tags || [],
-    sources: (hotspot.sources || []).map((s) => ({ name: s.name, value: s.value, unit: s.unit || '' })),
-    recent_events: recentEvents,
-  };
-  const { data } = await axios.post(`${API}/intel/generate`, payload, { timeout: 25000 });
-  // Anything without a headline and a model name (say, an HTML page from a static
-  // host with no backend) is not a summary either.
-  const isSummary = Boolean(data?.headline && data?.model) && data.model !== 'static-fallback';
-  return isSummary ? data : null;
+// Resolves to { summary, reason, evidence }. summary is null when none could be written.
+export function getSummary(id, apiUrl = API_URL) {
+  if (!apiUrl) return Promise.resolve({ summary: null, reason: 'no_server', evidence: [] });
+  const key = keyFor(id);
+  if (results.has(key)) return Promise.resolve(results.get(key));
+  if (!pending.has(key)) {
+    pending.set(key, request(id, apiUrl)
+      .then((data) => {
+        if (data.summary) results.set(key, data);
+        return data;
+      })
+      .finally(() => pending.delete(key)));
+  }
+  return pending.get(key);
 }

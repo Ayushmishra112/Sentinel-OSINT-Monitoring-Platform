@@ -1,0 +1,8 @@
+# What the server and collectors need to run. requirements.txt also has development tools.
+fastapi==0.110.1
+uvicorn==0.25.0
+pydantic>=2.6.4
+python-dotenv>=1.0.1
+requests>=2.31.0
+sqlalchemy>=2.0,<3
+psycopg[binary]>=3.2

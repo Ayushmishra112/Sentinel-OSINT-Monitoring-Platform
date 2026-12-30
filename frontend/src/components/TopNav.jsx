@@ -1,18 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
+import DataBadge from './DataBadge';
 
-// Shown on every view and screen size: nothing here is a live reading.
-const SampleBadge = () => (
-  <span data-testid="sample-badge" className="border border-[rgba(196,120,102,0.55)] text-[#d99b8c] px-2 py-0.5 text-[11px] whitespace-nowrap">
-    Sample data
-  </span>
-);
-
-export default function TopNav({ active, onChange }) {
+export default function TopNav({ active, onChange, state = { data: null, error: null } }) {
   const tabs = [
     { id: 'globe', label: 'Global View', short: 'Global' },
     { id: 'network', label: 'Signal Network', short: 'Network' },
     { id: 'temporal', label: 'Temporal Analysis', short: 'Temporal' },
+    { id: 'sources', label: 'Sources', short: 'Sources' },
   ];
 
   const [time, setTime] = useState(() => new Date().toISOString().slice(11, 19));
@@ -30,12 +25,12 @@ export default function TopNav({ active, onChange }) {
           <span className="hidden lg:inline text-[10px] text-[#7e95ab] tracking-[0.18em] uppercase ml-1">Intelligence Grid</span>
         </div>
         <div className="md:hidden flex items-center gap-3">
-          <SampleBadge />
+          <DataBadge state={state} />
           <span className="text-[12px] text-[#848e9b] tabular-nums">{time} UTC</span>
         </div>
       </div>
 
-      <div className="flex md:gap-7">
+      <div className="flex md:gap-4 lg:gap-7">
         {tabs.map((t) => {
           const isActive = active === t.id;
           return (
@@ -62,7 +57,7 @@ export default function TopNav({ active, onChange }) {
       </div>
 
       <div className="hidden md:flex items-center gap-5 text-[11px] text-[#5e6773] tabular-nums">
-        <SampleBadge />
+        <DataBadge state={state} />
         <span className="text-[#8a93a0]">{time} UTC</span>
       </div>
     </div>

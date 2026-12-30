@@ -1,8 +1,8 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import AnimatedCounter from './AnimatedCounter';
-import { SYSTEM_METRICS } from '../data/systemMetrics';
-import { HOTSPOTS } from '../data/hotspots';
+import { useDashboard } from '../lib/data/dashboard';
+import { levelName } from '../lib/format';
 
 const tierDot = (t) => {
   switch (t) {
@@ -28,7 +28,9 @@ const Stat = ({ label, value, suffix, decimals = 0, delay = 0 }) => (
 );
 
 export default function LeftPanel({ className = 'h-full w-[240px] xl:w-[300px] shrink-0 border-r' }) {
-  const elevated = HOTSPOTS.filter((h) => h.threatTier === 'ELEVATED' || h.threatTier === 'CRITICAL').length;
+  const { mode, overview, hotspots } = useDashboard();
+  const sample = mode === 'sample';
+  const elevated = hotspots.filter((h) => h.threatTier === 'ELEVATED' || h.threatTier === 'CRITICAL').length;
   return (
     <div
       className={`${className} panel-surface border-[rgba(221,227,234,0.04)] px-6 py-7 flex flex-col gap-7 overflow-y-auto relative`}
@@ -42,7 +44,9 @@ export default function LeftPanel({ className = 'h-full w-[240px] xl:w-[300px] s
         </div>
         <h2 className="mt-3 text-[16px] text-[#dde3ea] font-light tracking-tight">Global Attention Index</h2>
         <p className="mt-2 text-[12px] text-[#5e6773] leading-relaxed">
-          A made-up score showing how shifts in attention across regions could be summarised.
+          {sample
+            ? 'A made-up score showing how shifts in attention across regions could be summarised.'
+            : 'The average of the regions’ attention scores. It measures volume of coverage, not danger.'}
         </p>
       </div>
 
@@ -55,16 +59,20 @@ export default function LeftPanel({ className = 'h-full w-[240px] xl:w-[300px] s
       >
         <div className="text-[10px] text-[#5e6773] tracking-[0.1em] uppercase">Composite Index</div>
         <div className="mt-2 flex items-baseline gap-3">
-          <AnimatedCounter
-            value={SYSTEM_METRICS.attentionIndex}
-            decimals={1}
-            className="text-[56px] font-extralight text-[#eaf0f6] tabular-nums tracking-[-0.02em] leading-none"
-          />
+          {overview.index === null ? (
+            <span className="text-[56px] font-extralight text-[#eaf0f6] leading-none">—</span>
+          ) : (
+            <AnimatedCounter
+              value={overview.index}
+              decimals={1}
+              className="text-[56px] font-extralight text-[#eaf0f6] tabular-nums tracking-[-0.02em] leading-none"
+            />
+          )}
         </div>
         <div className="mt-4 flex items-center gap-3 text-[11px]">
           <span className="flex items-center gap-1.5 text-[#b8c2cf]">
             <span className="w-1 h-1 rounded-full bg-[#9ab4ce] data-pulse" />
-            Elevated
+            {levelName(overview.level)}
           </span>
         </div>
         {/* hairline below hero */}
@@ -73,17 +81,17 @@ export default function LeftPanel({ className = 'h-full w-[240px] xl:w-[300px] s
         }} />
       </motion.div>
 
-      {/* Figures counted from the sample hotspots */}
+      {/* Figures counted from the hotspots */}
       <div className="grid grid-cols-2 gap-x-6 gap-y-1 -mt-2">
-        <Stat label="Sample hotspots" value={HOTSPOTS.length} delay={0.05} />
+        <Stat label={sample ? 'Sample hotspots' : 'Regions'} value={hotspots.length} delay={0.05} />
         <Stat label="Elevated or higher" value={elevated} delay={0.1} />
       </div>
 
-      {/* Threat tiers list */}
+      {/* Attention levels */}
       <div>
-        <div className="text-[10px] text-[#5e6773] tracking-[0.1em] uppercase mb-3">Region Threat Tiers</div>
+        <div className="text-[10px] text-[#5e6773] tracking-[0.1em] uppercase mb-3">Region attention levels</div>
         <div className="space-y-2.5">
-          {HOTSPOTS.map((h, i) => (
+          {hotspots.map((h, i) => (
             <motion.div
               key={h.id}
               initial={{ opacity: 0 }}
@@ -94,7 +102,7 @@ export default function LeftPanel({ className = 'h-full w-[240px] xl:w-[300px] s
               <span className="w-1 h-1 rounded-full mr-3" style={{ background: tierDot(h.threatTier) }} />
               <span className="text-[#b8c2cf] flex-1 truncate">{h.name}</span>
               <span className="text-[10px] text-[#5e6773] tracking-[0.08em] uppercase tabular-nums">
-                {h.threatTier.charAt(0) + h.threatTier.slice(1).toLowerCase()}
+                {levelName(h.threatTier)}
               </span>
             </motion.div>
           ))}
@@ -102,7 +110,7 @@ export default function LeftPanel({ className = 'h-full w-[240px] xl:w-[300px] s
       </div>
 
       <p className="mt-auto pt-5 border-t border-[rgba(221,227,234,0.05)] text-[11px] text-[#848e9b] leading-relaxed">
-        All scores, regions and events are made-up sample data.
+        {sample ? 'All scores, regions and events are made-up sample data.' : 'Computed from public sources. See Sources for how.'}
       </p>
     </div>
   );

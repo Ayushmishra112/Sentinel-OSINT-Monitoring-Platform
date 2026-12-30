@@ -1,5 +1,4 @@
 // Facts about the signal graph that the Signal Network view needs.
-import { GRAPH_NODES_DENSE } from '../data/networkGraphDense';
 
 // Two domains with at least this many links between them count as closely tied.
 export const STRONG_LINKS = 7;
@@ -73,15 +72,14 @@ export function searchSignals(nodes, query, limit) {
   return found.sort((a, b) => Number(b.isAnchor) - Number(a.isAnchor)).slice(0, limit);
 }
 
-// Many signals share a name, so those are numbered.
-const NUMBERED = (() => {
+// Many signals can share a name, so those are numbered.
+export function labelSignals(nodes) {
   const byName = new Map();
-  GRAPH_NODES_DENSE.forEach((n) => byName.set(n.name, [...(byName.get(n.name) || []), n.id]));
-  const labels = new Map();
-  byName.forEach((ids, name) => {
-    if (ids.length > 1) ids.forEach((id, i) => labels.set(id, `${name} · ${i + 1}`));
+  nodes.forEach((n) => byName.set(n.name, [...(byName.get(n.name) || []), n.id]));
+  return nodes.map((n) => {
+    const same = byName.get(n.name);
+    return same.length > 1 ? { ...n, label: `${n.name} · ${same.indexOf(n.id) + 1}` } : n;
   });
-  return labels;
-})();
+}
 
-export const signalName = (node) => NUMBERED.get(node.id) || node.name;
+export const signalName = (node) => node.label || node.name;

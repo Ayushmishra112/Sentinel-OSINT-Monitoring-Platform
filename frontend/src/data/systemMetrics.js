@@ -6,10 +6,10 @@ export const SYSTEM_METRICS = {
 
 export const STARTUP_SEQUENCE = [
   { label: 'Loading the interface', ms: 600 },
-  { label: 'Loading sample hotspots', ms: 700 },
-  { label: 'Loading the sample signal network', ms: 800 },
-  { label: 'Loading sample time series', ms: 700 },
-  { label: 'Loading sample summaries', ms: 600 },
+  { label: 'Loading hotspots', ms: 700 },
+  { label: 'Loading the signal network', ms: 800 },
+  { label: 'Loading time series', ms: 700 },
+  { label: 'Loading summaries', ms: 600 },
   { label: 'Preparing the globe', ms: 700 },
   { label: 'Ready', ms: 700 },
 ];

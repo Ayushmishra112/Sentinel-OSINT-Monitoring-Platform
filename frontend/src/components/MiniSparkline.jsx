@@ -2,7 +2,7 @@ import React from 'react';
 
 // Quiet sparkline — single 1px stroke, no glow, no fill gradient.
 export default function MiniSparkline({ data = [], stroke = '#9ab4ce', height = 30, width = 110 }) {
-  if (!data.length) return null;
+  if (data.length < 2) return null;
   const min = Math.min(...data);
   const max = Math.max(...data);
   const range = max - min || 1;

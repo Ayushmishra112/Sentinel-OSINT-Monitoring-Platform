@@ -94,3 +94,6 @@ frontend/node_modules/.cache/default-development/5.pack
 credentials.json
 *.key
 .credentials
+
+# local database
+backend/data/

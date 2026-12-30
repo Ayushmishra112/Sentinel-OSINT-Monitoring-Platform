@@ -1,15 +1,9 @@
 import React, { useMemo, useRef, useEffect, useState, useCallback } from 'react';
 import ForceGraph3D from 'react-force-graph-3d';
-import { GRAPH_NODES_DENSE, GRAPH_LINKS_DENSE, DOMAINS } from '../../data/networkGraphDense';
 import { SignalAtmosphere, SignalVignette } from '../SignalAtmosphere';
 import { SignalInspector } from '../SignalInspector';
-import { createGraphBatch, createPickTargets, isLit } from '../../lib/network3d';
+import { createGraphBatch, createPickTargets, isLit, cameraDistance } from '../../lib/network3d';
 import useSize from './useSize';
-
-const DOMAIN_MAP = DOMAINS.reduce((acc, d) => {
-  acc[d.id] = d;
-  return acc;
-}, {});
 
 // Module-level so the graph's accessor props keep the same identity between renders.
 const noLabel = () => '';
@@ -23,7 +17,9 @@ const linksWithin = (ids) => (l) => {
 };
 
 // Every signal and link at once, to orbit around. The map shows one level at a time instead.
-export default function Explorer3D({ selected, onSelect, narrow }) {
+export default function Explorer3D({ graph, selected, onSelect, narrow }) {
+  const { nodes, links, domains, labels } = graph;
+  const domainMap = useMemo(() => Object.fromEntries(domains.map((d) => [d.id, d])), [domains]);
   const fg3dRef = useRef();
   const [wrapRef, size] = useSize();
   const ready = size.width > 0; // the graph is only mounted once there is a size for it
@@ -34,10 +30,10 @@ export default function Explorer3D({ selected, onSelect, narrow }) {
   // Fresh copies: the force-graph mutates its nodes and links.
   const data = useMemo(
     () => ({
-      nodes: GRAPH_NODES_DENSE.map((n) => ({ ...n })),
-      links: GRAPH_LINKS_DENSE.map((l) => ({ ...l })),
+      nodes: nodes.map((n) => ({ ...n })),
+      links: links.map((l) => ({ ...l })),
     }),
-    []
+    [nodes, links]
   );
 
   // Set of node ids connected to the focused node (for highlight dimming)
@@ -45,17 +41,18 @@ export default function Explorer3D({ selected, onSelect, narrow }) {
   const connected = useMemo(() => {
     if (!focusId) return null;
     const set = new Set([focusId]);
-    GRAPH_LINKS_DENSE.forEach((l) => {
+    links.forEach((l) => {
       const s = typeof l.source === 'object' ? l.source.id : l.source;
       const t = typeof l.target === 'object' ? l.target.id : l.target;
       if (s === focusId) set.add(t);
       if (t === focusId) set.add(s);
     });
     return set;
-  }, [focusId]);
+  }, [focusId, links]);
 
-  const selectedNode = selected ? GRAPH_NODES_DENSE.find((n) => n.id === selected) : null;
-  const focusDomain = selectedNode?.domain || (hovered && GRAPH_NODES_DENSE.find((n) => n.id === hovered)?.domain);
+  const selectedNode = selected ? labels.get(selected) : null;
+  const hoveredNode = hovered ? labels.get(hovered) : null;
+  const focusDomain = selectedNode?.domain || hoveredNode?.domain;
 
   // 3D: configure forces + camera
   useEffect(() => {
@@ -63,7 +60,7 @@ export default function Explorer3D({ selected, onSelect, narrow }) {
     const fg = fg3dRef.current;
     if (fg.d3Force('charge')) fg.d3Force('charge').strength(-26);
     if (fg.d3Force('link'))   fg.d3Force('link').distance(20);
-    fg.cameraPosition({ x: 0, y: 0, z: 1200 }, undefined, 0);
+    fg.cameraPosition({ x: 0, y: 0, z: cameraDistance(nodes.length) }, undefined, 0);
     const controls = fg.controls();
     if (controls) {
       controls.enableZoom = true;
@@ -71,12 +68,12 @@ export default function Explorer3D({ selected, onSelect, narrow }) {
       controls.enableRotate = true;
       controls.autoRotate = true;
       controls.autoRotateSpeed = 0.12;
-      controls.minDistance = 200;
+      controls.minDistance = 120;
       controls.maxDistance = 3500;
       controls.zoomSpeed = 0.9;
       controls.rotateSpeed = 0.55;
     }
-  }, [ready]);
+  }, [ready, nodes.length]);
 
   // ── 3D rendering ────────────────────────────────────────────────────────
   // The library simulates and picks; the batch below does the drawing.
@@ -104,7 +101,11 @@ export default function Explorer3D({ selected, onSelect, narrow }) {
   const handleNodeClick = useCallback((n) => onSelect(n.id === selected ? null : n.id), [onSelect, selected]);
   const handleNodeHover = useCallback((n) => setHovered(n ? n.id : null), []);
 
-  const handleEngineStop = useCallback(() => setStabilized(true), []);
+  const handleEngineStop = useCallback(() => {
+    setStabilized(true);
+    // a small graph settles much tighter than the starting distance allows for
+    if (nodes.length < 500) fg3dRef.current?.zoomToFit(600, 60);
+  }, [nodes.length]);
 
   // ── Link colors (shared) ────────────────────────────────────────────────
   const linkColor = useCallback((l) => {
@@ -115,15 +116,15 @@ export default function Explorer3D({ selected, onSelect, narrow }) {
       return 'rgba(220,228,238,0.025)';
     }
     if (focusDomain) {
-      const sNode = GRAPH_NODES_DENSE.find((n) => n.id === s);
-      const tNode = GRAPH_NODES_DENSE.find((n) => n.id === t);
+      const sNode = labels.get(s);
+      const tNode = labels.get(t);
       if (sNode?.domain === focusDomain && tNode?.domain === focusDomain) {
         return 'rgba(220,228,238,0.22)';
       }
       return 'rgba(220,228,238,0.025)';
     }
     return l.intra ? 'rgba(220,228,238,0.13)' : 'rgba(220,228,238,0.05)';
-  }, [connected, focusDomain]);
+  }, [connected, focusDomain, labels]);
 
   useEffect(() => {
     batchRef.current?.setStyle({
@@ -150,12 +151,12 @@ export default function Explorer3D({ selected, onSelect, narrow }) {
           >
             <div className="flex items-center gap-2">
               <span className="w-1 h-1 rounded-full" style={{
-                background: GRAPH_NODES_DENSE.find((n) => n.id === hovered)?.color,
+                background: hoveredNode?.color,
               }} />
-              <span className="font-medium">{GRAPH_NODES_DENSE.find((n) => n.id === hovered)?.name}</span>
+              <span className="font-medium">{hoveredNode?.name}</span>
             </div>
             <div className="mt-1 text-[10px] text-[#5e6773] tracking-[0.06em] uppercase">
-              {DOMAIN_MAP[GRAPH_NODES_DENSE.find((n) => n.id === hovered)?.domain]?.label}
+              {domainMap[hoveredNode?.domain]?.label}
             </div>
           </div>
         )}
@@ -197,8 +198,11 @@ export default function Explorer3D({ selected, onSelect, narrow }) {
         <SignalInspector
           selectedNode={selectedNode}
           connected={connected}
-          domainMap={DOMAIN_MAP}
-          domainsCount={DOMAINS.length}
+          domainMap={domainMap}
+          domainsCount={domains.length}
+          byId={labels}
+          domains={domains}
+          nodes={nodes}
           onClear={() => onSelect(null)}
           onClose={narrow ? () => { onSelect(null); setInspectorOpen(false); } : undefined}
         />

@@ -8,7 +8,7 @@ import pytest
 SERVER = Path(__file__).resolve().parents[1] / "backend" / "server.py"
 sys.path.insert(0, str(SERVER.parent))
 
-import server  # noqa: E402
+from sentinel.settings import Settings  # noqa: E402
 
 
 @pytest.fixture
@@ -19,6 +19,7 @@ def default_app(monkeypatch):
     by an earlier test. An empty value here wins: load_dotenv does not override.
     """
     monkeypatch.setenv("CORS_ORIGINS", "")
+    monkeypatch.setenv("DATABASE_URL", "sqlite://")
     spec = importlib.util.spec_from_file_location("server_with_default_cors", SERVER)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -30,8 +31,8 @@ def preflight(app, origin):
     scope = {
         "type": "http",
         "method": "OPTIONS",
-        "path": "/api/intel/generate",
-        "raw_path": b"/api/intel/generate",
+        "path": "/api/regions/red-sea/summary",
+        "raw_path": b"/api/regions/red-sea/summary",
         "query_string": b"",
         "root_path": "",
         "scheme": "http",
@@ -67,9 +68,7 @@ def test_other_origins_are_refused(default_app):
     assert "access-control-allow-origin" not in preflight(default_app, "https://evil.example")
 
 
-def test_cors_origins_setting_replaces_the_default(monkeypatch):
-    monkeypatch.delenv("CORS_ORIGINS", raising=False)
-    assert server.cors_origins() == ["http://localhost:3000", "http://127.0.0.1:3000"]
-
-    monkeypatch.setenv("CORS_ORIGINS", " https://a.example , https://b.example/,")
-    assert server.cors_origins() == ["https://a.example", "https://b.example"]
+def test_cors_origins_setting_replaces_the_default():
+    assert Settings.from_env({}).allowed_origins() == ["http://localhost:3000", "http://127.0.0.1:3000"]
+    configured = Settings.from_env({"CORS_ORIGINS": " https://a.example , https://b.example/,"})
+    assert configured.allowed_origins() == ["https://a.example", "https://b.example"]
